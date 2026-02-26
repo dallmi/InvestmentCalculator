@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <style>
+        :root {
+            --primary: #E60000;
+            --primary-dark: #8A000A;
+            --black: #000000;
+            --dark-gray: #404040;
+            --medium-gray: #7A7870;
+            --light-gray: #CCCABC;
+            --lighter-gray: #ECEBE4;
+            --row-alt: #F8F7F2;
+            --white: #FFFFFF;
+            --success: #6F7A1A;
+            --success-light: #F0F2E6;
+            --warning: #E4A911;
+            --warning-light: #FDF6E3;
+            --danger: #BD000C;
+            --danger-light: #FFEBE6;
+            --info: #8E8D83;
+            --info-light: #ECEBE4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--lighter-gray);
+            color: var(--dark-gray);
+            line-height: 1.5;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: var(--white);
+            color: var(--black);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--light-gray);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            padding-left: 0.75rem;
+            border-left: 3px solid var(--primary);
+        }
+        .header-subtitle {
+            font-size: 0.8rem;
+            color: var(--medium-gray);
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        /* ── Language toggle ── */
+        .lang-toggle {
+            display: flex;
+            gap: 0.4rem;
+        }
+        .lang-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border: 2px solid transparent;
+            border-radius: 50%;
+            cursor: pointer;
+            background: var(--white);
+            transition: all 0.2s;
+            padding: 0;
+            opacity: 0.4;
+            overflow: hidden;
+        }
+        .lang-btn svg {
+            width: 1.35rem;
+            height: 1.35rem;
+            border-radius: 50%;
+        }
+        .lang-btn.active {
+            opacity: 1;
+            border-color: var(--primary);
+        }
+        .lang-btn:hover:not(.active) {
+            opacity: 0.7;
+        }
+
+        /* ── Container ── */
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+        /* ── Tabs ── */
+        .nav-tabs {
+            display: flex; gap: 0; background: var(--white);
+            border-radius: 8px 8px 0 0; border-bottom: 2px solid var(--light-gray);
+            overflow-x: auto;
+        }
+        .nav-tab {
+            padding: 0.75rem 1.25rem; background: transparent; border: none;
+            cursor: pointer; font-size: 0.85rem; font-weight: 500; color: var(--medium-gray);
+            border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; white-space: nowrap;
+        }
+        .nav-tab:hover { color: var(--dark-gray); background: var(--lighter-gray); }
+        .nav-tab.active { color: var(--black); border-bottom-color: var(--primary); }
+
+        .nav-content { display: none; background: var(--white); border-radius: 0 0 8px 8px; padding: 1.5rem; }
+        .nav-content.active { display: block; }
+
+        /* ── Form ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem 2rem;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 0.3rem; }
+        .form-group label {
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.3px;
+            color: var(--medium-gray); font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--light-gray);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            color: var(--dark-gray);
+            background: var(--white);
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(230,0,0,0.08);
+        }
+        .form-hint {
+            font-size: 0.65rem; color: var(--info); margin-top: 0.15rem;
+        }
+
+        .btn-calculate {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.7rem 2rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 1rem;
+        }
+        .btn-calculate:hover { background: var(--primary-dark); }
+
+        .btn-secondary {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--white);
+            color: var(--dark-gray);
+            border: 1px solid var(--light-gray);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover { background: var(--lighter-gray); border-color: var(--medium-gray); }
+
+        /* ── KPI Cards ── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+        }
+        .kpi-card {
+            background: var(--white); border-radius: 6px; padding: 1rem;
+            border: 1px solid var(--light-gray); position: relative; transition: all 0.2s;
+        }
+        .kpi-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); transform: translateY(-1px); }
+        .kpi-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; border-radius: 6px 6px 0 0;
+        }
+        .kpi-card.highlight::before { background: var(--primary); }
+        .kpi-card.success::before { background: var(--success); }
+        .kpi-card.warning::before { background: var(--warning); }
+        .kpi-card.info::before { background: var(--info); }
+        .kpi-label {
+            font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px;
+            color: var(--medium-gray); margin-bottom: 0.25rem;
+        }
+        .kpi-value { font-size: 1.4rem; font-weight: 700; color: var(--black); line-height: 1.2; }
+        .kpi-subtitle { font-size: 0.65rem; color: var(--medium-gray); margin-top: 0.25rem; }
+
+        /* ── Charts ── */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .chart-card {
+            background: var(--white); border-radius: 6px; padding: 1rem;
+            border: 1px solid var(--light-gray);
+        }
+        .chart-card.full-width { grid-column: 1 / -1; }
+        .chart-title {
+            font-size: 0.9rem; font-weight: 600; color: var(--dark-gray);
+            margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--light-gray);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .chart-subtitle { font-size: 0.7rem; color: var(--medium-gray); font-weight: 400; }
+        .chart-container { position: relative; height: 280px; }
+        .chart-container.short { height: 220px; }
+
+        /* ── Tables ── */
+        .table-container { overflow-x: auto; max-height: 500px; overflow-y: auto; margin-top: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th {
+            background: var(--lighter-gray); padding: 0.6rem 0.75rem; text-align: left;
+            font-weight: 600; color: var(--dark-gray); border-bottom: 1px solid var(--light-gray);
+            position: sticky; top: 0; z-index: 1;
+        }
+        td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--light-gray); color: var(--dark-gray); }
+        tr:nth-child(even) td { background: var(--row-alt); }
+        tr:hover td { background: var(--lighter-gray); }
+        .text-right { text-align: right; }
+
+        /* ── Section titles ── */
+        .section-title {
+            font-size: 0.85rem; font-weight: 600; color: var(--dark-gray);
+            margin: 1.5rem 0 0.5rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        /* ── Toggle details ── */
+        .details-toggle {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.8rem; color: var(--medium-gray); cursor: pointer;
+            margin-top: 0.75rem; transition: color 0.2s; border: none; background: none;
+        }
+        .details-toggle:hover { color: var(--dark-gray); }
+        .details-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+        .details-toggle.open .arrow { transform: rotate(90deg); }
+
+        /* ── Export toolbar ── */
+        .export-toolbar {
+            display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;
+        }
+        .export-btn {
+            padding: 0.4rem 0.75rem; border: 1px solid var(--light-gray); border-radius: 4px;
+            font-size: 0.8rem; cursor: pointer; background: var(--white); color: var(--dark-gray);
+            font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.35rem;
+        }
+        .export-btn:hover { background: var(--lighter-gray); border-color: var(--medium-gray); }
+        .export-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+        /* ── Scenario cards ── */
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .scenario-card {
+            border: 1px solid var(--light-gray);
+            border-radius: 6px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .scenario-card:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transform: translateY(-1px);
+        }
+        .scenario-card.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(230,0,0,0.12);
+        }
+        .scenario-card.selected::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: var(--primary); border-radius: 6px 6px 0 0;
+        }
+        .scenario-name { font-weight: 600; font-size: 0.9rem; color: var(--black); margin-bottom: 0.5rem; }
+        .scenario-detail { font-size: 0.75rem; color: var(--medium-gray); line-height: 1.6; }
+        .scenario-value { font-weight: 600; color: var(--dark-gray); }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .charts-row { grid-template-columns: 1fr; }
+            .header { padding: 0.75rem 1rem; }
+            .container { padding: 1rem 0.5rem; }
+            .scenario-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 data-i18n="header.title">Investment Calculator</h1>
+        <div class="header-right">
+            <span class="header-subtitle" data-i18n="header.subtitle">Compound Interest &amp; Retirement Planning</span>
+            <div class="lang-toggle">
+                <button class="lang-btn" data-lang="de" onclick="setLanguage('de')" title="Deutsch"><svg viewBox="0 0 60 60"><clipPath id="deClip"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#deClip)"><rect y="0" width="60" height="20" fill="#000"/><rect y="20" width="60" height="20" fill="#D00"/><rect y="40" width="60" height="20" fill="#FFCE00"/></g></svg></button>
+                <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')" title="English"><svg viewBox="0 0 60 60"><clipPath id="gbClip"><circle cx="30" cy="30" r="30"/></clipPath><g clip-path="url(#gbClip)"><rect width="60" height="60" fill="#012169"/><path d="M0 0L60 60M60 0L0 60" stroke="#fff" stroke-width="10"/><path d="M0 0L60 60M60 0L0 60" stroke="#C8102E" stroke-width="6" clip-path="polygon(30 0,60 0,30 30,60 60,30 60,30 30,0 60,0 30,30 30,0 0,30 0,30 30)"/><path d="M30 0V60M0 30H60" stroke="#fff" stroke-width="12"/><path d="M30 0V60M0 30H60" stroke="#C8102E" stroke-width="7"/></g></svg></button>
+            </div>
+        </div>
+    </div>
+
+    <main class="container">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('tabInvestment')" data-i18n="tab.investment">Investment Calculator</button>
+            <button class="nav-tab" onclick="switchTab('tabRetirement')" data-i18n="tab.retirement">Retirement Planner</button>
+            <button class="nav-tab" onclick="switchTab('tabDrawdown')" data-i18n="tab.drawdown">Capital Drawdown</button>
+            <button class="nav-tab" onclick="switchTab('tabMortgage')" data-i18n="tab.mortgage">Mortgage Calculator</button>
+            <button class="nav-tab" onclick="switchTab('tabLoanComp')" data-i18n="tab.loanComp">Loan Comparison</button>
+            <button class="nav-tab" onclick="switchTab('tabSavingsGoal')" data-i18n="tab.savingsGoal">Savings Goal</button>
+            <button class="nav-tab" onclick="switchTab('tabRentBuy')" data-i18n="tab.rentBuy">Rent vs. Buy</button>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TAB 1 — Investment Calculator (landing page)  -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <div class="nav-content active" id="tabInvestment">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="startAmount" data-i18n="invest.startAmount">Starting Amount (&euro;)</label>
+                    <input type="text" id="startAmount" value="100,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="years" data-i18n="invest.years">After (Years)</label>
+                    <input type="number" id="years" value="15" min="1" max="100">
+                </div>
+                <div class="form-group">
+                    <label for="returnRate" data-i18n="invest.returnRate">Return Rate (%)</label>
+                    <input type="number" id="returnRate" value="6" step="0.1" min="0" max="50">
+                </div>
+                <div class="form-group">
+                    <label for="compounding" data-i18n="invest.compounded">Compounded</label>
+                    <select id="compounding">
+                        <option value="1" data-i18n="invest.annually">Annually</option>
+                        <option value="2" data-i18n="invest.semiAnnually">Semi-Annually</option>
+                        <option value="4" data-i18n="invest.quarterly">Quarterly</option>
+                        <option value="12" selected data-i18n="invest.monthly">Monthly</option>
+                        <option value="365" data-i18n="invest.daily">Daily</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="monthlyContrib" data-i18n="invest.monthlyContrib">Monthly Contribution (&euro;)</label>
+                    <input type="text" id="monthlyContrib" value="1,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="contribTiming" data-i18n="invest.contribTiming">Contribution Timing</label>
+                    <select id="contribTiming">
+                        <option value="end" data-i18n="invest.endOfPeriod">End of Period</option>
+                        <option value="begin" data-i18n="invest.beginOfPeriod">Beginning of Period</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateInvestment()" data-i18n="invest.calculate">Calculate</button>
+
+            <!-- Results -->
+            <div id="investResults" style="display:none;">
+                <div class="kpi-grid" id="investKpis"></div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="invest.breakdown">Breakdown</span> <span class="chart-subtitle" data-i18n="invest.breakdownSub">Starting / Contributions / Interest</span></div>
+                        <div class="chart-container short"><canvas id="chartPie"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="invest.accumulation">Accumulation Schedule</span> <span class="chart-subtitle" data-i18n="invest.accumulationSub">Year-by-year growth</span></div>
+                        <div class="chart-container short"><canvas id="chartBar"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('invest')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartPie', 'breakdown')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+
+                <button class="details-toggle" onclick="toggleTable('investTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="invest.showTable">Show year-by-year table</span>
+                </button>
+                <div id="investTableWrap" style="display:none;">
+                    <div class="table-container" id="investTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════ -->
+        <!--  TAB 2 — Retirement Scenario Planner       -->
+        <!-- ═══════════════════════════════════════════ -->
+        <div class="nav-content" id="tabRetirement">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="ret.description">
+                Model your retirement drawdown: how long will your capital last given spending, pensions, rental income, and inflation?
+            </p>
+
+            <div class="section-title" data-i18n="ret.personalDetails">Personal Details</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="retCurrentAge" data-i18n="ret.currentAge">Current Age</label>
+                    <input type="number" id="retCurrentAge" value="45" min="20" max="80">
+                </div>
+                <div class="form-group">
+                    <label for="retRetireAge" data-i18n="ret.retirementAge">Retirement Age</label>
+                    <input type="number" id="retRetireAge" value="60" min="40" max="80">
+                </div>
+                <div class="form-group">
+                    <label for="retPlanAge" data-i18n="ret.planUntilAge">Plan Until Age</label>
+                    <input type="number" id="retPlanAge" value="95" min="70" max="110">
+                </div>
+                <div class="form-group">
+                    <label for="retStartCapital" data-i18n="ret.startCapital">Starting Capital at Retirement (&euro;)</label>
+                    <input type="text" id="retStartCapital" value="3,500,000" oninput="formatNumberInput(this)">
+                </div>
+            </div>
+
+            <div class="section-title" data-i18n="ret.spendingIncome">Spending &amp; Income</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="retMonthlySpend" data-i18n="ret.monthlySpending">Monthly Spending (today's &euro;)</label>
+                    <input type="text" id="retMonthlySpend" value="5,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="retVacation" data-i18n="ret.vacationBudget">Annual Vacation Budget (today's &euro;)</label>
+                    <input type="text" id="retVacation" value="50,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="retInflation" data-i18n="ret.inflationRate">Annual Inflation Rate (%)</label>
+                    <input type="number" id="retInflation" value="2.2" step="0.1" min="0" max="15">
+                </div>
+                <div class="form-group">
+                    <label for="retReturn" data-i18n="ret.postRetReturn">Post-Retirement Return (%)</label>
+                    <input type="number" id="retReturn" value="6" step="0.1" min="0" max="20">
+                </div>
+                <div class="form-group">
+                    <label for="retTax" data-i18n="ret.taxCapGains">Tax on Capital Gains (%)</label>
+                    <input type="number" id="retTax" value="26.375" step="0.001" min="0" max="50">
+                    <span class="form-hint" data-i18n="ret.taxHint">e.g. KESt + Soli in Germany</span>
+                </div>
+                <div class="form-group">
+                    <label for="retRental" data-i18n="ret.rentalIncome">Net Monthly Rental Income (today's &euro;)</label>
+                    <input type="text" id="retRental" value="4,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="retRentalGrows" data-i18n="ret.rentalGrows">Rental Income Grows with Inflation?</label>
+                    <select id="retRentalGrows">
+                        <option value="yes" selected data-i18n="common.yes">Yes</option>
+                        <option value="no" data-i18n="common.no">No</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title" data-i18n="ret.pensionSection">Pension (AHV / State)</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="retPension" data-i18n="ret.monthlyPension">Monthly Pension (CHF)</label>
+                    <input type="text" id="retPension" value="2,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="retPensionAge" data-i18n="ret.pensionStartAge">Pension Start Age</label>
+                    <input type="number" id="retPensionAge" value="63" min="50" max="75">
+                </div>
+                <div class="form-group">
+                    <label for="retFx" data-i18n="ret.exchangeRate">CHF/EUR Exchange Rate</label>
+                    <input type="number" id="retFx" value="1.09" step="0.01" min="0.5" max="2">
+                </div>
+                <div class="form-group">
+                    <label for="retPensionTax" data-i18n="ret.taxPension">Tax on Pension (%)</label>
+                    <input type="number" id="retPensionTax" value="30" step="1" min="0" max="60">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateRetirement()" data-i18n="ret.calculate">Calculate Retirement</button>
+
+            <div id="retResults" style="display:none;">
+                <div class="kpi-grid" id="retKpis"></div>
+
+                <div class="charts-row">
+                    <div class="chart-card full-width">
+                        <div class="chart-title"><span data-i18n="ret.capitalRemaining">Capital Remaining Over Time</span> <span class="chart-subtitle" data-i18n="ret.capitalRemainingSub">Year-by-year projection</span></div>
+                        <div class="chart-container"><canvas id="chartRetCapital"></canvas></div>
+                    </div>
+                    <div class="chart-card full-width">
+                        <div class="chart-title"><span data-i18n="ret.cashFlows">Annual Cash Flows</span> <span class="chart-subtitle" data-i18n="ret.cashFlowsSub">Expenses vs. income sources</span></div>
+                        <div class="chart-container"><canvas id="chartRetFlows"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('retirement')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartRetCapital', 'retirement-capital')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+
+                <button class="details-toggle" onclick="toggleTable('retTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="ret.showTable">Show year-by-year table</span>
+                </button>
+                <div id="retTableWrap" style="display:none;">
+                    <div class="table-container" id="retTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════ -->
+        <!--  TAB 3 — Capital Drawdown Comparison       -->
+        <!-- ═══════════════════════════════════════════ -->
+        <div class="nav-content" id="tabDrawdown">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="dd.description">
+                Compare how much capital you need under different strategies: preserve capital forever (&ldquo;perpetual income&rdquo;) vs. planned drawdown to zero.
+            </p>
+
+            <div class="section-title" data-i18n="dd.scenarioSettings">Scenario Settings</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="ddRetireAge" data-i18n="dd.retirementAge">Retirement Age</label>
+                    <input type="number" id="ddRetireAge" value="60" min="40" max="80">
+                </div>
+                <div class="form-group">
+                    <label for="ddNetReturn" data-i18n="dd.netReturn">Net Return After Tax (%)</label>
+                    <input type="number" id="ddNetReturn" value="4.42" step="0.01" min="0" max="20">
+                </div>
+                <div class="form-group">
+                    <label for="ddInflation" data-i18n="dd.annualInflation">Annual Inflation (%)</label>
+                    <input type="number" id="ddInflation" value="2.2" step="0.1" min="0" max="15">
+                </div>
+                <div class="form-group">
+                    <label for="ddAnnualNeed" data-i18n="dd.annualDrawdown">Annual Net Drawdown Year 1 (&euro;)</label>
+                    <input type="text" id="ddAnnualNeed" value="60,000" oninput="formatNumberInput(this)">
+                    <span class="form-hint" data-i18n="dd.drawdownHint">After pension &amp; rental income</span>
+                </div>
+                <div class="form-group">
+                    <label for="ddResidual" data-i18n="dd.residualCapital">Desired Residual Capital (&euro;)</label>
+                    <input type="text" id="ddResidual" value="0" oninput="formatNumberInput(this)">
+                </div>
+            </div>
+
+            <div class="section-title" data-i18n="dd.compareScenarios">Compare Scenarios</div>
+            <div class="scenario-grid" id="ddScenarios">
+                <div class="scenario-card selected" data-plan="85" onclick="selectScenario(this)">
+                    <div class="scenario-name" data-i18n="dd.planToAge85">Plan to Age 85</div>
+                    <div class="scenario-detail"><span data-i18n="dd.duration">Duration:</span> <span class="scenario-value" id="ddDur85">25 years</span></div>
+                    <div class="scenario-detail"><span data-i18n="dd.requiredCapitalLabel">Required capital:</span> <span class="scenario-value" id="ddReq85">-</span></div>
+                </div>
+                <div class="scenario-card" data-plan="90" onclick="selectScenario(this)">
+                    <div class="scenario-name" data-i18n="dd.planToAge90">Plan to Age 90</div>
+                    <div class="scenario-detail"><span data-i18n="dd.duration">Duration:</span> <span class="scenario-value" id="ddDur90">30 years</span></div>
+                    <div class="scenario-detail"><span data-i18n="dd.requiredCapitalLabel">Required capital:</span> <span class="scenario-value" id="ddReq90">-</span></div>
+                </div>
+                <div class="scenario-card" data-plan="95" onclick="selectScenario(this)">
+                    <div class="scenario-name" data-i18n="dd.planToAge95">Plan to Age 95</div>
+                    <div class="scenario-detail"><span data-i18n="dd.duration">Duration:</span> <span class="scenario-value" id="ddDur95">35 years</span></div>
+                    <div class="scenario-detail"><span data-i18n="dd.requiredCapitalLabel">Required capital:</span> <span class="scenario-value" id="ddReq95">-</span></div>
+                </div>
+                <div class="scenario-card" data-plan="100" onclick="selectScenario(this)">
+                    <div class="scenario-name" data-i18n="dd.perpetualIncome">Perpetual Income</div>
+                    <div class="scenario-detail"><span data-i18n="dd.duration">Duration:</span> <span class="scenario-value" data-i18n="dd.forever">Forever</span></div>
+                    <div class="scenario-detail"><span data-i18n="dd.requiredCapitalLabel">Required capital:</span> <span class="scenario-value" id="ddReqPerp">-</span></div>
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateDrawdown()" data-i18n="dd.calculate">Calculate</button>
+
+            <div id="ddResults" style="display:none;">
+                <div class="kpi-grid" id="ddKpis"></div>
+
+                <div class="charts-row">
+                    <div class="chart-card full-width">
+                        <div class="chart-title"><span data-i18n="dd.capitalProjection">Capital Projection &mdash; All Scenarios</span> <span class="chart-subtitle" data-i18n="dd.projectionSub">Drawdown vs. perpetual</span></div>
+                        <div class="chart-container"><canvas id="chartDdCompare"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('drawdown')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartDdCompare', 'drawdown-scenarios')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+
+                <button class="details-toggle" onclick="toggleTable('ddTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="dd.showTable">Show year-by-year table</span>
+                </button>
+                <div id="ddTableWrap" style="display:none;">
+                    <div class="table-container" id="ddTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TAB 4 — Mortgage Calculator                   -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <div class="nav-content" id="tabMortgage">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="mort.description">
+                Calculate your mortgage payment schedule, total interest costs, and see how extra payments can reduce your loan term.
+            </p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="mortPrice" data-i18n="mort.propertyPrice">Property Price (&euro;)</label>
+                    <input type="text" id="mortPrice" value="500,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="mortDown" data-i18n="mort.downPayment">Down Payment (%)</label>
+                    <input type="number" id="mortDown" value="20" min="0" max="100" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="mortRate" data-i18n="mort.interestRate">Interest Rate (%)</label>
+                    <input type="number" id="mortRate" value="3.5" step="0.1" min="0" max="20">
+                </div>
+                <div class="form-group">
+                    <label for="mortTerm" data-i18n="mort.loanTerm">Loan Term (Years)</label>
+                    <input type="number" id="mortTerm" value="25" min="1" max="50">
+                </div>
+                <div class="form-group">
+                    <label for="mortExtra" data-i18n="mort.extraPayment">Extra Monthly Payment (&euro;)</label>
+                    <input type="text" id="mortExtra" value="0" oninput="formatNumberInput(this)">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateMortgage()" data-i18n="mort.calculate">Calculate Mortgage</button>
+
+            <div id="mortResults" style="display:none;">
+                <div class="kpi-grid" id="mortKpis"></div>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="mort.breakdown">Principal vs. Interest</span> <span class="chart-subtitle" data-i18n="mort.breakdownSub">Total loan cost breakdown</span></div>
+                        <div class="chart-container short"><canvas id="chartMortPie"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="mort.schedule">Amortization Schedule</span> <span class="chart-subtitle" data-i18n="mort.scheduleSub">Year-by-year principal &amp; interest</span></div>
+                        <div class="chart-container short"><canvas id="chartMortBar"></canvas></div>
+                    </div>
+                </div>
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('mortgage')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartMortPie', 'mortgage')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+                <button class="details-toggle" onclick="toggleTable('mortTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="mort.showTable">Show amortization table</span>
+                </button>
+                <div id="mortTableWrap" style="display:none;">
+                    <div class="table-container" id="mortTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TAB 5 — Loan Comparison                       -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <div class="nav-content" id="tabLoanComp">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="loan.description">
+                Compare two loans side by side to find the better deal based on monthly payments, total cost, and interest.
+            </p>
+
+            <div class="section-title" data-i18n="loan.loanA">Loan A</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="loanAmountA" data-i18n="loan.amount">Loan Amount (&euro;)</label>
+                    <input type="text" id="loanAmountA" value="300,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="loanRateA" data-i18n="loan.rate">Interest Rate (%)</label>
+                    <input type="number" id="loanRateA" value="3.5" step="0.1" min="0" max="30">
+                </div>
+                <div class="form-group">
+                    <label for="loanTermA" data-i18n="loan.term">Term (Years)</label>
+                    <input type="number" id="loanTermA" value="25" min="1" max="50">
+                </div>
+            </div>
+
+            <div class="section-title" data-i18n="loan.loanB">Loan B</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="loanAmountB" data-i18n="loan.amount">Loan Amount (&euro;)</label>
+                    <input type="text" id="loanAmountB" value="300,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="loanRateB" data-i18n="loan.rate">Interest Rate (%)</label>
+                    <input type="number" id="loanRateB" value="4.2" step="0.1" min="0" max="30">
+                </div>
+                <div class="form-group">
+                    <label for="loanTermB" data-i18n="loan.term">Term (Years)</label>
+                    <input type="number" id="loanTermB" value="20" min="1" max="50">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateLoanComparison()" data-i18n="loan.calculate">Compare Loans</button>
+
+            <div id="loanResults" style="display:none;">
+                <div class="kpi-grid" id="loanKpis"></div>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="loan.balanceChart">Remaining Balance</span> <span class="chart-subtitle" data-i18n="loan.balanceChartSub">Balance over time</span></div>
+                        <div class="chart-container short"><canvas id="chartLoanBalance"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="loan.costChart">Total Cost Breakdown</span> <span class="chart-subtitle" data-i18n="loan.costChartSub">Principal vs. interest comparison</span></div>
+                        <div class="chart-container short"><canvas id="chartLoanCost"></canvas></div>
+                    </div>
+                </div>
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('loanComp')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartLoanBalance', 'loan-comparison')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+                <button class="details-toggle" onclick="toggleTable('loanTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="loan.showTable">Show comparison table</span>
+                </button>
+                <div id="loanTableWrap" style="display:none;">
+                    <div class="table-container" id="loanTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TAB 6 — Savings Goal                          -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <div class="nav-content" id="tabSavingsGoal">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="save.description">
+                Track your progress toward a savings target and calculate the required monthly contribution to reach your goal.
+            </p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="saveTarget" data-i18n="save.targetAmount">Target Amount (&euro;)</label>
+                    <input type="text" id="saveTarget" value="100,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="saveCurrent" data-i18n="save.currentSavings">Current Savings (&euro;)</label>
+                    <input type="text" id="saveCurrent" value="10,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="saveMonthly" data-i18n="save.monthlyContrib">Monthly Contribution (&euro;)</label>
+                    <input type="text" id="saveMonthly" value="500" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="saveReturn" data-i18n="save.returnRate">Expected Return (%)</label>
+                    <input type="number" id="saveReturn" value="5" step="0.1" min="0" max="30">
+                </div>
+                <div class="form-group">
+                    <label for="saveYears" data-i18n="save.timeHorizon">Time Horizon (Years)</label>
+                    <input type="number" id="saveYears" value="10" min="1" max="50">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateSavingsGoal()" data-i18n="save.calculate">Calculate Goal</button>
+
+            <div id="saveResults" style="display:none;">
+                <div class="kpi-grid" id="saveKpis"></div>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="save.projectionChart">Savings Projection</span> <span class="chart-subtitle" data-i18n="save.projectionSub">Projected balance vs. target</span></div>
+                        <div class="chart-container short"><canvas id="chartSaveLine"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="save.breakdownChart">Contributions vs. Interest</span> <span class="chart-subtitle" data-i18n="save.breakdownSub">Growth breakdown</span></div>
+                        <div class="chart-container short"><canvas id="chartSavePie"></canvas></div>
+                    </div>
+                </div>
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('savingsGoal')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartSaveLine', 'savings-goal')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+                <button class="details-toggle" onclick="toggleTable('saveTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="save.showTable">Show year-by-year table</span>
+                </button>
+                <div id="saveTableWrap" style="display:none;">
+                    <div class="table-container" id="saveTable"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TAB 7 — Rent vs. Buy                          -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <div class="nav-content" id="tabRentBuy">
+            <p style="font-size:0.8rem; color:var(--medium-gray); margin-bottom:1rem;" data-i18n="rvb.description">
+                Compare the long-term financial impact of renting versus buying, considering property appreciation, mortgage costs, and investment returns.
+            </p>
+
+            <div class="section-title" data-i18n="rvb.buyScenario">Buy Scenario</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="rvbPrice" data-i18n="rvb.propertyPrice">Property Price (&euro;)</label>
+                    <input type="text" id="rvbPrice" value="500,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="rvbDown" data-i18n="rvb.downPayment">Down Payment (%)</label>
+                    <input type="number" id="rvbDown" value="20" min="0" max="100" step="1">
+                </div>
+                <div class="form-group">
+                    <label for="rvbMortRate" data-i18n="rvb.mortgageRate">Mortgage Rate (%)</label>
+                    <input type="number" id="rvbMortRate" value="3.5" step="0.1" min="0" max="20">
+                </div>
+                <div class="form-group">
+                    <label for="rvbMortTerm" data-i18n="rvb.mortgageTerm">Mortgage Term (Years)</label>
+                    <input type="number" id="rvbMortTerm" value="25" min="1" max="50">
+                </div>
+                <div class="form-group">
+                    <label for="rvbMaint" data-i18n="rvb.maintenance">Annual Maintenance (%)</label>
+                    <input type="number" id="rvbMaint" value="1" step="0.1" min="0" max="10">
+                </div>
+                <div class="form-group">
+                    <label for="rvbPropTax" data-i18n="rvb.propertyTax">Property Tax / Year (&euro;)</label>
+                    <input type="text" id="rvbPropTax" value="2,000" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="rvbApprec" data-i18n="rvb.appreciation">Property Appreciation (%)</label>
+                    <input type="number" id="rvbApprec" value="2" step="0.1" min="-5" max="15">
+                </div>
+            </div>
+
+            <div class="section-title" data-i18n="rvb.rentScenario">Rent Scenario</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="rvbRent" data-i18n="rvb.monthlyRent">Monthly Rent (&euro;)</label>
+                    <input type="text" id="rvbRent" value="1,500" oninput="formatNumberInput(this)">
+                </div>
+                <div class="form-group">
+                    <label for="rvbRentInc" data-i18n="rvb.rentIncrease">Annual Rent Increase (%)</label>
+                    <input type="number" id="rvbRentInc" value="2" step="0.1" min="0" max="15">
+                </div>
+                <div class="form-group">
+                    <label for="rvbInvestReturn" data-i18n="rvb.investReturn">Investment Return on Savings (%)</label>
+                    <input type="number" id="rvbInvestReturn" value="6" step="0.1" min="0" max="30">
+                </div>
+            </div>
+
+            <button class="btn-calculate" onclick="calculateRentVsBuy()" data-i18n="rvb.calculate">Compare Rent vs. Buy</button>
+
+            <div id="rvbResults" style="display:none;">
+                <div class="kpi-grid" id="rvbKpis"></div>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="rvb.wealthChart">Wealth Comparison</span> <span class="chart-subtitle" data-i18n="rvb.wealthSub">Buyer equity vs. renter portfolio</span></div>
+                        <div class="chart-container short"><canvas id="chartRvbWealth"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title"><span data-i18n="rvb.costChart">Cumulative Costs</span> <span class="chart-subtitle" data-i18n="rvb.costSub">Total spending over time</span></div>
+                        <div class="chart-container short"><canvas id="chartRvbCosts"></canvas></div>
+                    </div>
+                </div>
+                <div class="export-toolbar">
+                    <button type="button" class="export-btn" onclick="exportXlsx('rentBuy')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
+                    <button type="button" class="export-btn" onclick="exportChartPng('chartRvbWealth', 'rent-vs-buy')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
+                </div>
+                <button class="details-toggle" onclick="toggleTable('rvbTableWrap', this)">
+                    <span class="arrow">&#9654;</span> <span data-i18n="rvb.showTable">Show year-by-year table</span>
+                </button>
+                <div id="rvbTableWrap" style="display:none;">
+                    <div class="table-container" id="rvbTable"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   Translations
+   ═══════════════════════════════════════════════════════════ */
+const translations = {
+    en: {
+        // Header
+        'header.title': 'Investment Calculator',
+        'header.subtitle': 'Financial Planning Tools',
+        // Tabs
+        'tab.investment': 'Investment Calculator',
+        'tab.retirement': 'Retirement Planner',
+        'tab.drawdown': 'Capital Drawdown',
+        // Tab 1 — Investment
+        'invest.startAmount': 'Starting Amount (\u20AC)',
+        'invest.years': 'After (Years)',
+        'invest.returnRate': 'Return Rate (%)',
+        'invest.compounded': 'Compounded',
+        'invest.annually': 'Annually',
+        'invest.semiAnnually': 'Semi-Annually',
+        'invest.quarterly': 'Quarterly',
+        'invest.monthly': 'Monthly',
+        'invest.daily': 'Daily',
+        'invest.monthlyContrib': 'Monthly Contribution (\u20AC)',
+        'invest.contribTiming': 'Contribution Timing',
+        'invest.endOfPeriod': 'End of Period',
+        'invest.beginOfPeriod': 'Beginning of Period',
+        'invest.calculate': 'Calculate',
+        'invest.breakdown': 'Breakdown',
+        'invest.breakdownSub': 'Starting / Contributions / Interest',
+        'invest.accumulation': 'Accumulation Schedule',
+        'invest.accumulationSub': 'Year-by-year growth',
+        'invest.showTable': 'Show year-by-year table',
+        // Investment KPIs
+        'kpi.endBalance': 'End Balance',
+        'kpi.afterYears': 'After {years} years',
+        'kpi.startingAmount': 'Starting Amount',
+        'kpi.ofTotal': '{pct}% of total',
+        'kpi.totalContributions': 'Total Contributions',
+        'kpi.monthlyDetail': '{amount}/mo \u00D7 {months} months',
+        'kpi.totalInterest': 'Total Interest Earned',
+        // Investment charts
+        'chart.startingAmount': 'Starting Amount',
+        'chart.contributions': 'Contributions',
+        'chart.interestEarned': 'Interest Earned',
+        'chart.interest': 'Interest',
+        'chart.year': 'Year {n}',
+        // Investment table
+        'table.year': 'Year',
+        'table.startingBalance': 'Starting Balance',
+        'table.annualDeposits': 'Annual Deposits',
+        'table.interestEarned': 'Interest Earned',
+        'table.endingBalance': 'Ending Balance',
+        // Tab 2 — Retirement
+        'ret.description': 'Model your retirement drawdown: how long will your capital last given spending, pensions, rental income, and inflation?',
+        'ret.personalDetails': 'Personal Details',
+        'ret.currentAge': 'Current Age',
+        'ret.retirementAge': 'Retirement Age',
+        'ret.planUntilAge': 'Plan Until Age',
+        'ret.startCapital': 'Starting Capital at Retirement (\u20AC)',
+        'ret.spendingIncome': 'Spending & Income',
+        'ret.monthlySpending': 'Monthly Spending (today\u2019s \u20AC)',
+        'ret.vacationBudget': 'Annual Vacation Budget (today\u2019s \u20AC)',
+        'ret.inflationRate': 'Annual Inflation Rate (%)',
+        'ret.postRetReturn': 'Post-Retirement Return (%)',
+        'ret.taxCapGains': 'Tax on Capital Gains (%)',
+        'ret.taxHint': 'e.g. KESt + Soli in Germany',
+        'ret.rentalIncome': 'Net Monthly Rental Income (today\u2019s \u20AC)',
+        'ret.rentalGrows': 'Rental Income Grows with Inflation?',
+        'ret.pensionSection': 'Pension (AHV / State)',
+        'ret.monthlyPension': 'Monthly Pension (CHF)',
+        'ret.pensionStartAge': 'Pension Start Age',
+        'ret.exchangeRate': 'CHF/EUR Exchange Rate',
+        'ret.taxPension': 'Tax on Pension (%)',
+        'ret.calculate': 'Calculate Retirement',
+        'ret.capitalRemaining': 'Capital Remaining Over Time',
+        'ret.capitalRemainingSub': 'Year-by-year projection',
+        'ret.cashFlows': 'Annual Cash Flows',
+        'ret.cashFlowsSub': 'Expenses vs. income sources',
+        'ret.showTable': 'Show year-by-year table',
+        'common.yes': 'Yes',
+        'common.no': 'No',
+        // Retirement KPIs
+        'kpi.capitalAtAge': 'Capital at Age {age}',
+        'kpi.capitalPreserved': 'Capital preserved',
+        'kpi.capitalDepleted': 'Capital depleted!',
+        'kpi.startingCapital': 'Starting Capital',
+        'kpi.atAge': 'At age {age}',
+        'kpi.netReturnAfterTax': 'Net Return After Tax',
+        'kpi.grossMinusTax': '{gross}% gross \u2212 {tax}% tax',
+        'kpi.capitalRunsOut': 'Capital Runs Out',
+        'kpi.moneyLasts': 'Money Lasts',
+        'kpi.age': 'Age {age}',
+        'kpi.beyond': 'Beyond {age}',
+        'kpi.shortfall': 'Shortfall!',
+        'kpi.yearsCovered': '{years} years covered',
+        // Retirement charts
+        'chart.capitalRemaining': 'Capital Remaining',
+        'chart.totalExpenses': 'Total Expenses',
+        'chart.ahvPension': 'AHV Pension',
+        'chart.rentalIncome': 'Rental Income',
+        'chart.age': 'Age {n}',
+        // Retirement table
+        'table.age': 'Age',
+        'table.spending': 'Spending',
+        'table.vacation': 'Vacation',
+        'table.totalExpenses': 'Total Expenses',
+        'table.ahvPension': 'AHV Pension',
+        'table.rentalIncome': 'Rental Income',
+        'table.netDrawdown': 'Net Drawdown',
+        'table.investReturn': 'Invest. Return',
+        'table.capital': 'Capital',
+        // Tab 3 — Capital Drawdown
+        'dd.description': 'Compare how much capital you need under different strategies: preserve capital forever (\u201Cperpetual income\u201D) vs. planned drawdown to zero.',
+        'dd.scenarioSettings': 'Scenario Settings',
+        'dd.retirementAge': 'Retirement Age',
+        'dd.netReturn': 'Net Return After Tax (%)',
+        'dd.annualInflation': 'Annual Inflation (%)',
+        'dd.annualDrawdown': 'Annual Net Drawdown Year 1 (\u20AC)',
+        'dd.drawdownHint': 'After pension & rental income',
+        'dd.residualCapital': 'Desired Residual Capital (\u20AC)',
+        'dd.compareScenarios': 'Compare Scenarios',
+        'dd.planToAge85': 'Plan to Age 85',
+        'dd.planToAge90': 'Plan to Age 90',
+        'dd.planToAge95': 'Plan to Age 95',
+        'dd.perpetualIncome': 'Perpetual Income',
+        'dd.duration': 'Duration:',
+        'dd.years': '{n} years',
+        'dd.forever': 'Forever',
+        'dd.requiredCapitalLabel': 'Required capital:',
+        'dd.calculate': 'Calculate',
+        'dd.capitalProjection': 'Capital Projection \u2014 All Scenarios',
+        'dd.projectionSub': 'Drawdown vs. perpetual',
+        'dd.showTable': 'Show year-by-year table',
+        // Drawdown KPIs
+        'kpi.selected': 'Selected: {label}',
+        'kpi.requiredCapital': 'Required starting capital',
+        'kpi.perpetualNeeds': 'Perpetual Income Needs',
+        'kpi.capitalNeverDepletes': 'Capital never depletes',
+        'kpi.savingsVsPerpetual': 'Savings vs. Perpetual',
+        'kpi.lessNeeded': '{pct}% less needed',
+        'kpi.annualDrawdownY1': 'Annual Drawdown (Year 1)',
+        'kpi.growingAt': 'Growing at {rate}%/yr',
+        // Drawdown chart
+        'dd.planTo85': 'Plan to 85',
+        'dd.planTo90': 'Plan to 90',
+        'dd.planTo95': 'Plan to 95',
+        'dd.perpetual': 'Perpetual',
+        // Drawdown table
+        'table.capitalStart': 'Capital Start',
+        'table.drawdown': 'Drawdown',
+        'table.return': 'Return',
+        'table.capitalEnd': 'Capital End',
+        // Export
+        'export.investment': 'Investment',
+        'export.retirement': 'Retirement',
+        'export.drawdown': 'Drawdown',
+        // Tab 4 — Mortgage Calculator
+        'tab.mortgage': 'Mortgage Calculator',
+        'mort.description': 'Calculate your mortgage payment schedule, total interest costs, and see how extra payments can reduce your loan term.',
+        'mort.propertyPrice': 'Property Price (\u20AC)',
+        'mort.downPayment': 'Down Payment (%)',
+        'mort.interestRate': 'Interest Rate (%)',
+        'mort.loanTerm': 'Loan Term (Years)',
+        'mort.extraPayment': 'Extra Monthly Payment (\u20AC)',
+        'mort.calculate': 'Calculate Mortgage',
+        'mort.breakdown': 'Principal vs. Interest',
+        'mort.breakdownSub': 'Total loan cost breakdown',
+        'mort.schedule': 'Amortization Schedule',
+        'mort.scheduleSub': 'Year-by-year principal & interest',
+        'mort.showTable': 'Show amortization table',
+        'kpi.monthlyPayment': 'Monthly Payment',
+        'kpi.principalAndInterest': 'Principal & interest',
+        'kpi.totalInterestMort': 'Total Interest',
+        'kpi.overLoanLife': 'Over {years} years',
+        'kpi.ltvRatio': 'Loan-to-Value',
+        'kpi.loanOfValue': '{pct}% of property value',
+        'kpi.payoffTime': 'Payoff Time',
+        'kpi.withExtraPayments': 'With extra payments',
+        'kpi.noExtraPayments': 'Standard term',
+        'kpi.yearsMonths': '{y} yr {m} mo',
+        'chart.principal': 'Principal',
+        'chart.interestMort': 'Interest',
+        'table.payment': 'Payment',
+        'table.principalPaid': 'Principal',
+        'table.interestPaid': 'Interest',
+        'table.extraPayment': 'Extra',
+        'table.remainingBalance': 'Balance',
+        'export.mortgage': 'Mortgage',
+        // Tab 5 — Loan Comparison
+        'tab.loanComp': 'Loan Comparison',
+        'loan.description': 'Compare two loans side by side to find the better deal based on monthly payments, total cost, and interest.',
+        'loan.loanA': 'Loan A',
+        'loan.loanB': 'Loan B',
+        'loan.amount': 'Loan Amount (\u20AC)',
+        'loan.rate': 'Interest Rate (%)',
+        'loan.term': 'Term (Years)',
+        'loan.calculate': 'Compare Loans',
+        'loan.balanceChart': 'Remaining Balance',
+        'loan.balanceChartSub': 'Balance over time',
+        'loan.costChart': 'Total Cost Breakdown',
+        'loan.costChartSub': 'Principal vs. interest comparison',
+        'loan.showTable': 'Show comparison table',
+        'kpi.paymentDiff': 'Payment Difference',
+        'kpi.perMonth': 'Per month',
+        'kpi.interestSaved': 'Interest Saved',
+        'kpi.withCheaperLoan': 'With the cheaper loan',
+        'kpi.totalCostA': 'Total Cost (Loan A)',
+        'kpi.totalCostB': 'Total Cost (Loan B)',
+        'kpi.overTerm': 'Over {years} years',
+        'kpi.betterLoan': 'Better Loan',
+        'kpi.lowerTotalCost': 'Lower total cost',
+        'chart.balanceA': 'Balance A',
+        'chart.balanceB': 'Balance B',
+        'table.balanceA': 'Balance A',
+        'table.balanceB': 'Balance B',
+        'table.cumInterestA': 'Cum. Interest A',
+        'table.cumInterestB': 'Cum. Interest B',
+        'export.loanComp': 'Loan Comparison',
+        // Tab 6 — Savings Goal
+        'tab.savingsGoal': 'Savings Goal',
+        'save.description': 'Track your progress toward a savings target and calculate the required monthly contribution to reach your goal.',
+        'save.targetAmount': 'Target Amount (\u20AC)',
+        'save.currentSavings': 'Current Savings (\u20AC)',
+        'save.monthlyContrib': 'Monthly Contribution (\u20AC)',
+        'save.returnRate': 'Expected Return (%)',
+        'save.timeHorizon': 'Time Horizon (Years)',
+        'save.calculate': 'Calculate Goal',
+        'save.projectionChart': 'Savings Projection',
+        'save.projectionSub': 'Projected balance vs. target',
+        'save.breakdownChart': 'Contributions vs. Interest',
+        'save.breakdownSub': 'Growth breakdown',
+        'save.showTable': 'Show year-by-year table',
+        'kpi.projectedBalance': 'Projected Balance',
+        'kpi.atEndOfTerm': 'At end of {years} years',
+        'kpi.targetAmount': 'Target Amount',
+        'kpi.yourGoal': 'Your goal',
+        'kpi.requiredMonthly': 'Required Monthly',
+        'kpi.toReachTarget': 'To reach your target',
+        'kpi.onTrack': 'Status',
+        'kpi.onTrackYes': 'You will reach your goal!',
+        'kpi.onTrackNo': 'Shortfall of {amount}',
+        'kpi.surplus': 'Surplus of {amount}',
+        'chart.projectedBalance': 'Projected Balance',
+        'chart.targetLine': 'Target',
+        'chart.contributionsTotal': 'Contributions',
+        'chart.interestTotal': 'Interest Earned',
+        'table.contributions': 'Contributions',
+        'table.interestSave': 'Interest',
+        'table.balance': 'Balance',
+        'table.pctOfGoal': '% of Goal',
+        'export.savingsGoal': 'Savings Goal',
+        // Tab 7 — Rent vs. Buy
+        'tab.rentBuy': 'Rent vs. Buy',
+        'rvb.description': 'Compare the long-term financial impact of renting versus buying, considering property appreciation, mortgage costs, and investment returns.',
+        'rvb.buyScenario': 'Buy Scenario',
+        'rvb.propertyPrice': 'Property Price (\u20AC)',
+        'rvb.downPayment': 'Down Payment (%)',
+        'rvb.mortgageRate': 'Mortgage Rate (%)',
+        'rvb.mortgageTerm': 'Mortgage Term (Years)',
+        'rvb.maintenance': 'Annual Maintenance (%)',
+        'rvb.propertyTax': 'Property Tax / Year (\u20AC)',
+        'rvb.appreciation': 'Property Appreciation (%)',
+        'rvb.rentScenario': 'Rent Scenario',
+        'rvb.monthlyRent': 'Monthly Rent (\u20AC)',
+        'rvb.rentIncrease': 'Annual Rent Increase (%)',
+        'rvb.investReturn': 'Investment Return on Savings (%)',
+        'rvb.calculate': 'Compare Rent vs. Buy',
+        'rvb.wealthChart': 'Wealth Comparison',
+        'rvb.wealthSub': 'Buyer equity vs. renter portfolio',
+        'rvb.costChart': 'Cumulative Costs',
+        'rvb.costSub': 'Total spending over time',
+        'rvb.showTable': 'Show year-by-year table',
+        'kpi.breakEvenYear': 'Break-Even Year',
+        'kpi.yearN': 'Year {n}',
+        'kpi.buyerAdvantage': 'Buying is better after this point',
+        'kpi.neverBreakEven': 'Renting stays better',
+        'kpi.buyerEquity': 'Buyer Equity',
+        'kpi.atYear': 'At year {n}',
+        'kpi.renterPortfolio': 'Renter Portfolio',
+        'kpi.netAdvantage': 'Net Advantage',
+        'kpi.buyingBetter': 'Buying is better by {amount}',
+        'kpi.rentingBetter': 'Renting is better by {amount}',
+        'chart.buyerEquity': 'Buyer Equity',
+        'chart.renterPortfolio': 'Renter Portfolio',
+        'chart.buyerCosts': 'Buyer Costs',
+        'chart.renterCosts': 'Renter Costs',
+        'table.buyerEquity': 'Buyer Equity',
+        'table.buyerCosts': 'Buyer Costs',
+        'table.renterPortfolio': 'Renter Portfolio',
+        'table.renterCosts': 'Renter Costs',
+        'export.rentBuy': 'Rent vs Buy',
+    },
+    de: {
+        // Header
+        'header.title': 'Investitionsrechner',
+        'header.subtitle': 'Finanzplanungstools',
+        // Tabs
+        'tab.investment': 'Investitionsrechner',
+        'tab.retirement': 'Ruhestandsplaner',
+        'tab.drawdown': 'Kapitalentnahme',
+        // Tab 1 — Investment
+        'invest.startAmount': 'Anfangsbetrag (\u20AC)',
+        'invest.years': 'Nach (Jahren)',
+        'invest.returnRate': 'Rendite (%)',
+        'invest.compounded': 'Verzinsung',
+        'invest.annually': 'J\u00E4hrlich',
+        'invest.semiAnnually': 'Halbj\u00E4hrlich',
+        'invest.quarterly': 'Viertelj\u00E4hrlich',
+        'invest.monthly': 'Monatlich',
+        'invest.daily': 'T\u00E4glich',
+        'invest.monthlyContrib': 'Monatlicher Beitrag (\u20AC)',
+        'invest.contribTiming': 'Beitragszeitpunkt',
+        'invest.endOfPeriod': 'Ende der Periode',
+        'invest.beginOfPeriod': 'Anfang der Periode',
+        'invest.calculate': 'Berechnen',
+        'invest.breakdown': 'Aufschl\u00FCsselung',
+        'invest.breakdownSub': 'Anfang / Beitr\u00E4ge / Zinsen',
+        'invest.accumulation': 'Wachstumsverlauf',
+        'invest.accumulationSub': 'J\u00E4hrliches Wachstum',
+        'invest.showTable': 'Jahres\u00FCbersicht anzeigen',
+        // Investment KPIs
+        'kpi.endBalance': 'Endkapital',
+        'kpi.afterYears': 'Nach {years} Jahren',
+        'kpi.startingAmount': 'Anfangsbetrag',
+        'kpi.ofTotal': '{pct}% des Gesamtbetrags',
+        'kpi.totalContributions': 'Gesamtbeitr\u00E4ge',
+        'kpi.monthlyDetail': '{amount}/Mo \u00D7 {months} Monate',
+        'kpi.totalInterest': 'Gesamtzinsertrag',
+        // Investment charts
+        'chart.startingAmount': 'Anfangsbetrag',
+        'chart.contributions': 'Beitr\u00E4ge',
+        'chart.interestEarned': 'Zinsertrag',
+        'chart.interest': 'Zinsen',
+        'chart.year': 'Jahr {n}',
+        // Investment table
+        'table.year': 'Jahr',
+        'table.startingBalance': 'Anfangssaldo',
+        'table.annualDeposits': 'J\u00E4hrliche Einzahlungen',
+        'table.interestEarned': 'Zinsertrag',
+        'table.endingBalance': 'Endsaldo',
+        // Tab 2 — Retirement
+        'ret.description': 'Modellieren Sie Ihren Ruhestandskapitalabbau: Wie lange reicht Ihr Kapital bei Ausgaben, Renten, Mieteinnahmen und Inflation?',
+        'ret.personalDetails': 'Pers\u00F6nliche Angaben',
+        'ret.currentAge': 'Aktuelles Alter',
+        'ret.retirementAge': 'Rentenalter',
+        'ret.planUntilAge': 'Planen bis Alter',
+        'ret.startCapital': 'Startkapital bei Ruhestand (\u20AC)',
+        'ret.spendingIncome': 'Ausgaben & Einkommen',
+        'ret.monthlySpending': 'Monatliche Ausgaben (heutige \u20AC)',
+        'ret.vacationBudget': 'J\u00E4hrliches Urlaubsbudget (heutige \u20AC)',
+        'ret.inflationRate': 'J\u00E4hrliche Inflationsrate (%)',
+        'ret.postRetReturn': 'Rendite nach Ruhestand (%)',
+        'ret.taxCapGains': 'Kapitalertragssteuer (%)',
+        'ret.taxHint': 'z.B. KESt + Soli in Deutschland',
+        'ret.rentalIncome': 'Netto-Mieteinnahmen monatlich (heutige \u20AC)',
+        'ret.rentalGrows': 'Mieteinnahmen steigen mit Inflation?',
+        'ret.pensionSection': 'Rente (AHV / Staat)',
+        'ret.monthlyPension': 'Monatliche Rente (CHF)',
+        'ret.pensionStartAge': 'Rentenbeginn Alter',
+        'ret.exchangeRate': 'CHF/EUR Wechselkurs',
+        'ret.taxPension': 'Steuer auf Rente (%)',
+        'ret.calculate': 'Ruhestand berechnen',
+        'ret.capitalRemaining': 'Verbleibendes Kapital im Zeitverlauf',
+        'ret.capitalRemainingSub': 'J\u00E4hrliche Prognose',
+        'ret.cashFlows': 'J\u00E4hrliche Cashflows',
+        'ret.cashFlowsSub': 'Ausgaben vs. Einnahmequellen',
+        'ret.showTable': 'Jahres\u00FCbersicht anzeigen',
+        'common.yes': 'Ja',
+        'common.no': 'Nein',
+        // Retirement KPIs
+        'kpi.capitalAtAge': 'Kapital im Alter {age}',
+        'kpi.capitalPreserved': 'Kapital erhalten',
+        'kpi.capitalDepleted': 'Kapital aufgebraucht!',
+        'kpi.startingCapital': 'Startkapital',
+        'kpi.atAge': 'Im Alter von {age}',
+        'kpi.netReturnAfterTax': 'Nettorendite nach Steuern',
+        'kpi.grossMinusTax': '{gross}% brutto \u2212 {tax}% Steuer',
+        'kpi.capitalRunsOut': 'Kapital aufgebraucht',
+        'kpi.moneyLasts': 'Geld reicht',
+        'kpi.age': 'Alter {age}',
+        'kpi.beyond': '\u00DCber {age} hinaus',
+        'kpi.shortfall': 'Fehlbetrag!',
+        'kpi.yearsCovered': '{years} Jahre abgedeckt',
+        // Retirement charts
+        'chart.capitalRemaining': 'Verbleibendes Kapital',
+        'chart.totalExpenses': 'Gesamtausgaben',
+        'chart.ahvPension': 'AHV-Rente',
+        'chart.rentalIncome': 'Mieteinnahmen',
+        'chart.age': 'Alter {n}',
+        // Retirement table
+        'table.age': 'Alter',
+        'table.spending': 'Ausgaben',
+        'table.vacation': 'Urlaub',
+        'table.totalExpenses': 'Gesamtausgaben',
+        'table.ahvPension': 'AHV-Rente',
+        'table.rentalIncome': 'Mieteinnahmen',
+        'table.netDrawdown': 'Nettoentnahme',
+        'table.investReturn': 'Anlagerendite',
+        'table.capital': 'Kapital',
+        // Tab 3 — Capital Drawdown
+        'dd.description': 'Vergleichen Sie, wie viel Kapital Sie unter verschiedenen Strategien ben\u00F6tigen: Kapital f\u00FCr immer erhalten (\u201EEwige Rente\u201C) vs. geplanter Kapitalabbau auf Null.',
+        'dd.scenarioSettings': 'Szenario-Einstellungen',
+        'dd.retirementAge': 'Rentenalter',
+        'dd.netReturn': 'Nettorendite nach Steuern (%)',
+        'dd.annualInflation': 'J\u00E4hrliche Inflation (%)',
+        'dd.annualDrawdown': 'J\u00E4hrliche Nettoentnahme Jahr 1 (\u20AC)',
+        'dd.drawdownHint': 'Nach Rente & Mieteinnahmen',
+        'dd.residualCapital': 'Gew\u00FCnschtes Restkapital (\u20AC)',
+        'dd.compareScenarios': 'Szenarien vergleichen',
+        'dd.planToAge85': 'Plan bis Alter 85',
+        'dd.planToAge90': 'Plan bis Alter 90',
+        'dd.planToAge95': 'Plan bis Alter 95',
+        'dd.perpetualIncome': 'Ewige Rente',
+        'dd.duration': 'Dauer:',
+        'dd.years': '{n} Jahre',
+        'dd.forever': 'Unbegrenzt',
+        'dd.requiredCapitalLabel': 'Erforderliches Kapital:',
+        'dd.calculate': 'Berechnen',
+        'dd.capitalProjection': 'Kapitalverlauf \u2014 Alle Szenarien',
+        'dd.projectionSub': 'Entnahme vs. ewige Rente',
+        'dd.showTable': 'Jahres\u00FCbersicht anzeigen',
+        // Drawdown KPIs
+        'kpi.selected': 'Ausgew\u00E4hlt: {label}',
+        'kpi.requiredCapital': 'Erforderliches Startkapital',
+        'kpi.perpetualNeeds': 'Bedarf f\u00FCr ewige Rente',
+        'kpi.capitalNeverDepletes': 'Kapital nie aufgebraucht',
+        'kpi.savingsVsPerpetual': 'Ersparnis vs. ewige Rente',
+        'kpi.lessNeeded': '{pct}% weniger ben\u00F6tigt',
+        'kpi.annualDrawdownY1': 'J\u00E4hrliche Entnahme (Jahr 1)',
+        'kpi.growingAt': 'Wachsend mit {rate}%/Jahr',
+        // Drawdown chart
+        'dd.planTo85': 'Plan bis 85',
+        'dd.planTo90': 'Plan bis 90',
+        'dd.planTo95': 'Plan bis 95',
+        'dd.perpetual': 'Ewige Rente',
+        // Drawdown table
+        'table.capitalStart': 'Kapital Anfang',
+        'table.drawdown': 'Entnahme',
+        'table.return': 'Rendite',
+        'table.capitalEnd': 'Kapital Ende',
+        // Export
+        'export.investment': 'Investition',
+        'export.retirement': 'Ruhestand',
+        'export.drawdown': 'Kapitalentnahme',
+        // Tab 4 — Mortgage Calculator
+        'tab.mortgage': 'Hypothekenrechner',
+        'mort.description': 'Berechnen Sie Ihren Hypothekenzahlungsplan, die gesamten Zinskosten und sehen Sie, wie Sondertilgungen die Laufzeit verk\u00FCrzen.',
+        'mort.propertyPrice': 'Immobilienpreis (\u20AC)',
+        'mort.downPayment': 'Eigenkapital (%)',
+        'mort.interestRate': 'Zinssatz (%)',
+        'mort.loanTerm': 'Laufzeit (Jahre)',
+        'mort.extraPayment': 'Monatliche Sondertilgung (\u20AC)',
+        'mort.calculate': 'Hypothek berechnen',
+        'mort.breakdown': 'Tilgung vs. Zinsen',
+        'mort.breakdownSub': 'Gesamtkostenaufschl\u00FCsselung',
+        'mort.schedule': 'Tilgungsplan',
+        'mort.scheduleSub': 'J\u00E4hrliche Tilgung & Zinsen',
+        'mort.showTable': 'Tilgungstabelle anzeigen',
+        'kpi.monthlyPayment': 'Monatliche Rate',
+        'kpi.principalAndInterest': 'Tilgung & Zinsen',
+        'kpi.totalInterestMort': 'Gesamtzinsen',
+        'kpi.overLoanLife': '\u00DCber {years} Jahre',
+        'kpi.ltvRatio': 'Beleihungsquote',
+        'kpi.loanOfValue': '{pct}% des Immobilienwerts',
+        'kpi.payoffTime': 'Tilgungsdauer',
+        'kpi.withExtraPayments': 'Mit Sondertilgungen',
+        'kpi.noExtraPayments': 'Standardlaufzeit',
+        'kpi.yearsMonths': '{y} J. {m} Mo.',
+        'chart.principal': 'Tilgung',
+        'chart.interestMort': 'Zinsen',
+        'table.payment': 'Rate',
+        'table.principalPaid': 'Tilgung',
+        'table.interestPaid': 'Zinsen',
+        'table.extraPayment': 'Sondertilgung',
+        'table.remainingBalance': 'Restschuld',
+        'export.mortgage': 'Hypothek',
+        // Tab 5 — Loan Comparison
+        'tab.loanComp': 'Kreditvergleich',
+        'loan.description': 'Vergleichen Sie zwei Kredite nebeneinander, um das bessere Angebot basierend auf monatlichen Raten, Gesamtkosten und Zinsen zu finden.',
+        'loan.loanA': 'Kredit A',
+        'loan.loanB': 'Kredit B',
+        'loan.amount': 'Kreditbetrag (\u20AC)',
+        'loan.rate': 'Zinssatz (%)',
+        'loan.term': 'Laufzeit (Jahre)',
+        'loan.calculate': 'Kredite vergleichen',
+        'loan.balanceChart': 'Restschuld',
+        'loan.balanceChartSub': 'Verlauf \u00FCber die Zeit',
+        'loan.costChart': 'Gesamtkostenaufschl\u00FCsselung',
+        'loan.costChartSub': 'Tilgung vs. Zinsvergleich',
+        'loan.showTable': 'Vergleichstabelle anzeigen',
+        'kpi.paymentDiff': 'Ratendifferenz',
+        'kpi.perMonth': 'Pro Monat',
+        'kpi.interestSaved': 'Zinsersparnis',
+        'kpi.withCheaperLoan': 'Mit dem g\u00FCnstigeren Kredit',
+        'kpi.totalCostA': 'Gesamtkosten (Kredit A)',
+        'kpi.totalCostB': 'Gesamtkosten (Kredit B)',
+        'kpi.overTerm': '\u00DCber {years} Jahre',
+        'kpi.betterLoan': 'Besserer Kredit',
+        'kpi.lowerTotalCost': 'Niedrigere Gesamtkosten',
+        'chart.balanceA': 'Restschuld A',
+        'chart.balanceB': 'Restschuld B',
+        'table.balanceA': 'Restschuld A',
+        'table.balanceB': 'Restschuld B',
+        'table.cumInterestA': 'Kum. Zinsen A',
+        'table.cumInterestB': 'Kum. Zinsen B',
+        'export.loanComp': 'Kreditvergleich',
+        // Tab 6 — Savings Goal
+        'tab.savingsGoal': 'Sparziel',
+        'save.description': 'Verfolgen Sie Ihren Fortschritt auf ein Sparziel und berechnen Sie den erforderlichen monatlichen Beitrag.',
+        'save.targetAmount': 'Zielbetrag (\u20AC)',
+        'save.currentSavings': 'Aktuelles Guthaben (\u20AC)',
+        'save.monthlyContrib': 'Monatlicher Beitrag (\u20AC)',
+        'save.returnRate': 'Erwartete Rendite (%)',
+        'save.timeHorizon': 'Anlagehorizont (Jahre)',
+        'save.calculate': 'Sparziel berechnen',
+        'save.projectionChart': 'Sparprognose',
+        'save.projectionSub': 'Prognostiziertes Guthaben vs. Ziel',
+        'save.breakdownChart': 'Beitr\u00E4ge vs. Zinsen',
+        'save.breakdownSub': 'Wachstumsaufschl\u00FCsselung',
+        'save.showTable': 'Jahres\u00FCbersicht anzeigen',
+        'kpi.projectedBalance': 'Prognostiziertes Guthaben',
+        'kpi.atEndOfTerm': 'Am Ende von {years} Jahren',
+        'kpi.targetAmount': 'Zielbetrag',
+        'kpi.yourGoal': 'Ihr Ziel',
+        'kpi.requiredMonthly': 'Erforderlicher Monatsbeitrag',
+        'kpi.toReachTarget': 'Um Ihr Ziel zu erreichen',
+        'kpi.onTrack': 'Status',
+        'kpi.onTrackYes': 'Sie werden Ihr Ziel erreichen!',
+        'kpi.onTrackNo': 'Fehlbetrag von {amount}',
+        'kpi.surplus': '\u00DCberschuss von {amount}',
+        'chart.projectedBalance': 'Prognostiziertes Guthaben',
+        'chart.targetLine': 'Ziel',
+        'chart.contributionsTotal': 'Beitr\u00E4ge',
+        'chart.interestTotal': 'Zinsertrag',
+        'table.contributions': 'Beitr\u00E4ge',
+        'table.interestSave': 'Zinsen',
+        'table.balance': 'Guthaben',
+        'table.pctOfGoal': '% des Ziels',
+        'export.savingsGoal': 'Sparziel',
+        // Tab 7 — Rent vs. Buy
+        'tab.rentBuy': 'Mieten vs. Kaufen',
+        'rvb.description': 'Vergleichen Sie die langfristigen finanziellen Auswirkungen von Mieten und Kaufen unter Ber\u00FCcksichtigung von Wertsteigerung, Hypothekenkosten und Anlagerenditen.',
+        'rvb.buyScenario': 'Kaufszenario',
+        'rvb.propertyPrice': 'Immobilienpreis (\u20AC)',
+        'rvb.downPayment': 'Eigenkapital (%)',
+        'rvb.mortgageRate': 'Hypothekenzins (%)',
+        'rvb.mortgageTerm': 'Hypothekenlaufzeit (Jahre)',
+        'rvb.maintenance': 'J\u00E4hrliche Instandhaltung (%)',
+        'rvb.propertyTax': 'Grundsteuer / Jahr (\u20AC)',
+        'rvb.appreciation': 'Wertsteigerung (%)',
+        'rvb.rentScenario': 'Mietszenario',
+        'rvb.monthlyRent': 'Monatliche Miete (\u20AC)',
+        'rvb.rentIncrease': 'J\u00E4hrliche Mieterh\u00F6hung (%)',
+        'rvb.investReturn': 'Anlagerendite auf Ersparnis (%)',
+        'rvb.calculate': 'Mieten vs. Kaufen vergleichen',
+        'rvb.wealthChart': 'Verm\u00F6gensvergleich',
+        'rvb.wealthSub': 'Eigenkapital K\u00E4ufer vs. Portfolio Mieter',
+        'rvb.costChart': 'Kumulative Kosten',
+        'rvb.costSub': 'Gesamtausgaben \u00FCber die Zeit',
+        'rvb.showTable': 'Jahres\u00FCbersicht anzeigen',
+        'kpi.breakEvenYear': 'Break-Even-Jahr',
+        'kpi.yearN': 'Jahr {n}',
+        'kpi.buyerAdvantage': 'Kaufen lohnt sich ab hier',
+        'kpi.neverBreakEven': 'Mieten bleibt g\u00FCnstiger',
+        'kpi.buyerEquity': 'Eigenkapital K\u00E4ufer',
+        'kpi.atYear': 'Im Jahr {n}',
+        'kpi.renterPortfolio': 'Portfolio Mieter',
+        'kpi.netAdvantage': 'Nettovorteil',
+        'kpi.buyingBetter': 'Kaufen ist besser um {amount}',
+        'kpi.rentingBetter': 'Mieten ist besser um {amount}',
+        'chart.buyerEquity': 'Eigenkapital K\u00E4ufer',
+        'chart.renterPortfolio': 'Portfolio Mieter',
+        'chart.buyerCosts': 'Kosten K\u00E4ufer',
+        'chart.renterCosts': 'Kosten Mieter',
+        'table.buyerEquity': 'Eigenkapital K\u00E4ufer',
+        'table.buyerCosts': 'Kosten K\u00E4ufer',
+        'table.renterPortfolio': 'Portfolio Mieter',
+        'table.renterCosts': 'Kosten Mieter',
+        'export.rentBuy': 'Mieten vs Kaufen',
+    }
+};
+
+/* ═══════════════════════════════════════════════════════════
+   i18n engine
+   ═══════════════════════════════════════════════════════════ */
+let currentLang = localStorage.getItem('lang') || 'en';
+
+function t(key, vars) {
+    let str = (translations[currentLang] && translations[currentLang][key])
+           || translations['en'][key]
+           || key;
+    if (vars) {
+        Object.entries(vars).forEach(([k, v]) => {
+            str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), v);
+        });
+    }
+    return str;
+}
+
+function applyTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.documentElement.lang = currentLang;
+    document.title = t('header.title');
+
+    // Update scenario card initial durations (before first calculation)
+    const ddRetireAge = parseInt(document.getElementById('ddRetireAge').value) || 60;
+    [85, 90, 95].forEach(age => {
+        const el = document.getElementById('ddDur' + age);
+        if (el && !el.textContent.includes('\u20AC')) {
+            el.textContent = t('dd.years', {n: age - ddRetireAge});
+        }
+    });
+}
+
+function setLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('lang', lang);
+
+    // Update toggle buttons
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+    });
+
+    // Apply static translations
+    applyTranslations();
+
+    // Re-run active tab calculation to refresh dynamic content
+    const activeTab = document.querySelector('.nav-content.active');
+    if (activeTab) {
+        if (activeTab.id === 'tabInvestment') calculateInvestment();
+        else if (activeTab.id === 'tabRetirement' && document.getElementById('retResults').style.display !== 'none') calculateRetirement();
+        else if (activeTab.id === 'tabDrawdown' && document.getElementById('ddResults').style.display !== 'none') calculateDrawdown();
+        else if (activeTab.id === 'tabMortgage' && document.getElementById('mortResults').style.display !== 'none') calculateMortgage();
+        else if (activeTab.id === 'tabLoanComp' && document.getElementById('loanResults').style.display !== 'none') calculateLoanComparison();
+        else if (activeTab.id === 'tabSavingsGoal' && document.getElementById('saveResults').style.display !== 'none') calculateSavingsGoal();
+        else if (activeTab.id === 'tabRentBuy' && document.getElementById('rvbResults').style.display !== 'none') calculateRentVsBuy();
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Helpers
+   ═══════════════════════════════════════════════════════════ */
+const fmt = (n) => new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR', minimumFractionDigits:0, maximumFractionDigits:0}).format(n);
+const fmtN = (n) => new Intl.NumberFormat('de-DE', {minimumFractionDigits:0, maximumFractionDigits:0}).format(n);
+const fmtPct = (n) => (n*100).toFixed(2) + '%';
+const parseNum = (s) => Number(String(s).replace(/[^0-9.\-]/g,'')) || 0;
+
+// Color palette matching CampaignWe
+// Red is reserved for alerts/warnings only — chart data uses calmer tones
+const COLORS = {
+    primary: '#E60000',       // UI accents & alerts only
+    primaryDark: '#8A000A',
+    success: '#6F7A1A',
+    warning: '#E4A911',
+    info: '#8E8D83',
+    lightGray: '#CCCABC',
+    lighterGray: '#ECEBE4',
+    // Chart data palette — professional, no red
+    teal: '#2A7F8E',          // primary data color
+    navy: '#3D5A80',          // secondary data
+    gold: '#D4A017',          // contributions / income
+    olive: '#6F7A1A',         // success / growth
+    slate: '#8E8D83',         // neutral / starting amount
+    copper: '#B87333',        // warm accent
+    scenarios: ['#2A7F8E', '#D4A017', '#6F7A1A', '#8E8D83'],
+};
+
+function formatNumberInput(el) {
+    const pos = el.selectionStart;
+    const raw = el.value.replace(/[^0-9]/g, '');
+    if (!raw) { el.value = ''; return; }
+    const formatted = Number(raw).toLocaleString('en-US');
+    el.value = formatted;
+}
+
+function switchTab(tabId) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.nav-content').forEach(c => c.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+}
+
+function toggleTable(id, btn) {
+    const el = document.getElementById(id);
+    const open = el.style.display === 'none';
+    el.style.display = open ? 'block' : 'none';
+    btn.classList.toggle('open', open);
+    btn.querySelector('.arrow').textContent = '\u25BA';
+}
+
+let charts = {};
+let exportData = {}; // stores schedule arrays for XLSX export
+function destroyChart(key) { if (charts[key]) { charts[key].destroy(); charts[key] = null; } }
+
+/* ═══════════════════════════════════════════════════════════
+   Export functions
+   ═══════════════════════════════════════════════════════════ */
+async function exportXlsx(tab) {
+    const data = exportData[tab];
+    if (!data || !data.rows || data.rows.length === 0) return;
+
+    const wb = new ExcelJS.Workbook();
+    const sheetName = { invest: t('export.investment'), retirement: t('export.retirement'), drawdown: t('export.drawdown'), mortgage: t('export.mortgage'), loanComp: t('export.loanComp'), savingsGoal: t('export.savingsGoal'), rentBuy: t('export.rentBuy') }[tab] || 'Data';
+    const ws = wb.addWorksheet(sheetName);
+
+    // ── Header row (bold, filled) ──
+    const headerRow = ws.addRow(data.headers);
+    headerRow.eachCell(cell => {
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF404040' } };
+        cell.alignment = { horizontal: 'center' };
+    });
+
+    // ── Data rows ──
+    data.rows.forEach((row, ri) => {
+        const r = ws.addRow(row);
+        r.eachCell((cell, colNumber) => {
+            if (colNumber > 1 && typeof cell.value === 'number') {
+                cell.numFmt = '#,##0';
+            }
+            // Alternate row shading
+            if (ri % 2 === 1) {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8F7F2' } };
+            }
+        });
+    });
+
+    // ── Auto-size columns ──
+    ws.columns.forEach((col, i) => {
+        const maxLen = Math.max(
+            data.headers[i] ? data.headers[i].length : 0,
+            ...data.rows.map(r => String(r[i] ?? '').length)
+        );
+        col.width = Math.min(maxLen + 4, 24);
+    });
+
+    // ── Embed chart images ──
+    const activeTab = document.querySelector('.nav-content.active');
+    const canvases = activeTab ? activeTab.querySelectorAll('canvas') : [];
+    const chartStartRow = data.rows.length + 4; // leave a gap after data
+
+    let imgRow = chartStartRow;
+    Array.from(canvases).forEach((cv, idx) => {
+        const chart = Chart.getChart(cv);
+        if (!chart) return;
+        const base64 = cv.toDataURL('image/png').split(',')[1];
+        const imageId = wb.addImage({ base64, extension: 'png' });
+
+        // Use CSS dimensions for correct aspect ratio (not retina-scaled internal pixels)
+        const cssW = cv.clientWidth || cv.offsetWidth || cv.width;
+        const cssH = cv.clientHeight || cv.offsetHeight || cv.height;
+        const colSpan = 12;
+        const aspect = cssH / cssW;
+        const rowSpan = Math.round(colSpan * aspect * 2.5); // approx row-to-col ratio
+
+        ws.addImage(imageId, {
+            tl: { col: 0, row: imgRow },
+            br: { col: colSpan, row: imgRow + rowSpan },
+        });
+        imgRow += rowSpan + 2; // gap between charts
+    });
+
+    // ── Download ──
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${sheetName}_Calculator.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function exportChartPng(canvasId, filename) {
+    // Collect all chart canvases for the active tab
+    const activeTab = document.querySelector('.nav-content.active');
+    const canvases = activeTab.querySelectorAll('canvas');
+    if (canvases.length === 0) return;
+
+    const padding = 40;
+    const gap = 30;
+    const targetWidth = 1200; // consistent export width in px
+    const contentWidth = targetWidth - padding * 2;
+    const images = [];
+
+    const loadPromises = Array.from(canvases).map(cv => {
+        return new Promise(resolve => {
+            const chart = Chart.getChart(cv);
+            if (!chart) { resolve(null); return; }
+            const img = new Image();
+            img.onload = () => {
+                // Use CSS display size for correct aspect ratio (not internal retina pixels)
+                const cssW = cv.clientWidth || cv.offsetWidth || cv.width;
+                const cssH = cv.clientHeight || cv.offsetHeight || cv.height;
+                images.push({ img, cssW, cssH });
+                resolve();
+            };
+            img.src = cv.toDataURL('image/png');
+        });
+    });
+
+    Promise.all(loadPromises).then(() => {
+        if (images.length === 0) return;
+
+        // Scale each chart to the same width, preserving aspect ratio
+        let totalHeight = padding;
+        images.forEach(item => {
+            const scale = contentWidth / item.cssW;
+            item.drawW = contentWidth;
+            item.drawH = Math.round(item.cssH * scale);
+            totalHeight += item.drawH + gap;
+        });
+        totalHeight += padding - gap;
+
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = targetWidth;
+        exportCanvas.height = totalHeight;
+        const ctx = exportCanvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetWidth, totalHeight);
+
+        let y = padding;
+        images.forEach(({ img, drawW, drawH }) => {
+            ctx.drawImage(img, padding, y, drawW, drawH);
+            y += drawH + gap;
+        });
+
+        const link = document.createElement('a');
+        link.download = `${filename}_charts.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+    });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 1 — Investment Calculator
+   ═══════════════════════════════════════════════════════════ */
+function calculateInvestment() {
+    const P = parseNum(document.getElementById('startAmount').value);
+    const years = parseInt(document.getElementById('years').value) || 1;
+    const rAnnual = (parseFloat(document.getElementById('returnRate').value) || 0) / 100;
+    const n = parseInt(document.getElementById('compounding').value);
+    const PMT = parseNum(document.getElementById('monthlyContrib').value);
+    const timing = document.getElementById('contribTiming').value;
+
+    // Build year-by-year schedule
+    const schedule = [];
+    let balance = P;
+    const rPeriod = rAnnual / n;
+    const periodsPerYear = n;
+
+    for (let y = 1; y <= years; y++) {
+        const startBal = balance;
+        let yearDeposits = 0;
+        let yearInterest = 0;
+
+        for (let p = 0; p < periodsPerYear; p++) {
+            // Monthly contributions mapped to compounding periods
+            const monthsInPeriod = 12 / periodsPerYear;
+            const periodContrib = PMT * monthsInPeriod;
+
+            if (timing === 'begin') {
+                balance += periodContrib;
+                yearDeposits += periodContrib;
+                const interest = balance * rPeriod;
+                balance += interest;
+                yearInterest += interest;
+            } else {
+                const interest = balance * rPeriod;
+                balance += interest;
+                yearInterest += interest;
+                balance += periodContrib;
+                yearDeposits += periodContrib;
+            }
+        }
+
+        schedule.push({
+            year: y,
+            startBal,
+            deposits: yearDeposits,
+            interest: yearInterest,
+            endBal: balance,
+        });
+    }
+
+    const endBalance = balance;
+    const totalContributions = P + PMT * 12 * years;
+    const totalInterest = endBalance - totalContributions;
+
+    // KPIs
+    document.getElementById('investKpis').innerHTML = `
+        <div class="kpi-card highlight">
+            <div class="kpi-label">${t('kpi.endBalance')}</div>
+            <div class="kpi-value">${fmt(endBalance)}</div>
+            <div class="kpi-subtitle">${t('kpi.afterYears', {years})}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.startingAmount')}</div>
+            <div class="kpi-value">${fmt(P)}</div>
+            <div class="kpi-subtitle">${t('kpi.ofTotal', {pct: (P/endBalance*100).toFixed(1)})}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.totalContributions')}</div>
+            <div class="kpi-value">${fmt(PMT*12*years)}</div>
+            <div class="kpi-subtitle">${t('kpi.monthlyDetail', {amount: fmt(PMT), months: years*12})}</div>
+        </div>
+        <div class="kpi-card success">
+            <div class="kpi-label">${t('kpi.totalInterest')}</div>
+            <div class="kpi-value">${fmt(totalInterest)}</div>
+            <div class="kpi-subtitle">${t('kpi.ofTotal', {pct: (totalInterest/endBalance*100).toFixed(1)})}</div>
+        </div>
+    `;
+
+    // Pie chart
+    destroyChart('pie');
+    charts.pie = new Chart(document.getElementById('chartPie'), {
+        type: 'doughnut',
+        data: {
+            labels: [t('chart.startingAmount'), t('chart.contributions'), t('chart.interestEarned')],
+            datasets: [{
+                data: [P, PMT*12*years, totalInterest],
+                backgroundColor: [COLORS.slate, COLORS.gold, COLORS.teal],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '55%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/endBalance*100).toFixed(1)}%)` } }
+            }
+        }
+    });
+
+    // Bar chart — stacked
+    destroyChart('bar');
+    const barLabels = schedule.map(r => t('chart.year', {n: r.year}));
+    let cumStart = [], cumContrib = [], cumInterest = [];
+    let runStart = P, runContrib = 0, runInterest = 0;
+    for (const r of schedule) {
+        runContrib += r.deposits;
+        runInterest += r.interest;
+        cumStart.push(P);
+        cumContrib.push(runContrib);
+        cumInterest.push(runInterest);
+    }
+
+    charts.bar = new Chart(document.getElementById('chartBar'), {
+        type: 'bar',
+        data: {
+            labels: barLabels,
+            datasets: [
+                { label: t('chart.startingAmount'), data: cumStart, backgroundColor: COLORS.slate },
+                { label: t('chart.contributions'), data: cumContrib, backgroundColor: COLORS.gold },
+                { label: t('chart.interest'), data: cumInterest, backgroundColor: COLORS.teal },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, ticks: { font: { size: 10 }, maxTicksLimit: 15 } },
+                y: { stacked: true, ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.startingBalance')}</th><th class="text-right">${t('table.annualDeposits')}</th><th class="text-right">${t('table.interestEarned')}</th><th class="text-right">${t('table.endingBalance')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.startBal)}</td><td class="text-right">${fmt(r.deposits)}</td><td class="text-right">${fmt(r.interest)}</td><td class="text-right">${fmt(r.endBal)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('investTable').innerHTML = html;
+
+    // Store data for XLSX export
+    exportData.invest = {
+        headers: [t('table.year'), t('table.startingBalance'), t('table.annualDeposits'), t('table.interestEarned'), t('table.endingBalance')],
+        rows: schedule.map(r => [r.year, Math.round(r.startBal), Math.round(r.deposits), Math.round(r.interest), Math.round(r.endBal)]),
+    };
+
+    document.getElementById('investResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 2 — Retirement Planner
+   ═══════════════════════════════════════════════════════════ */
+function calculateRetirement() {
+    const currentAge = parseInt(document.getElementById('retCurrentAge').value);
+    const retireAge = parseInt(document.getElementById('retRetireAge').value);
+    const planAge = parseInt(document.getElementById('retPlanAge').value);
+    const startCapital = parseNum(document.getElementById('retStartCapital').value);
+    const monthlySpend = parseNum(document.getElementById('retMonthlySpend').value);
+    const vacation = parseNum(document.getElementById('retVacation').value);
+    const inflation = parseFloat(document.getElementById('retInflation').value) / 100;
+    const grossReturn = parseFloat(document.getElementById('retReturn').value) / 100;
+    const taxRate = parseFloat(document.getElementById('retTax').value) / 100;
+    const netReturn = grossReturn * (1 - taxRate);
+    const rentalMonthly = parseNum(document.getElementById('retRental').value);
+    const rentalGrows = document.getElementById('retRentalGrows').value === 'yes';
+    const pensionCHF = parseNum(document.getElementById('retPension').value);
+    const pensionAge = parseInt(document.getElementById('retPensionAge').value);
+    const fx = parseFloat(document.getElementById('retFx').value);
+    const pensionTax = parseFloat(document.getElementById('retPensionTax').value) / 100;
+
+    const yearsToRetire = retireAge - currentAge;
+    const retDuration = planAge - retireAge;
+
+    // Annual spending at retirement (inflation-adjusted)
+    const annualSpendAtRetire = monthlySpend * 12 * Math.pow(1 + inflation, yearsToRetire);
+    const ahvAnnualNet = pensionCHF * fx * 12 * (1 - pensionTax);
+
+    const schedule = [];
+    let capital = startCapital;
+
+    for (let y = 1; y <= retDuration; y++) {
+        const age = retireAge + y - 1;
+        const yearsSinceRetire = yearsToRetire + y - 1;
+
+        const spending = annualSpendAtRetire * Math.pow(1 + inflation, y - 1);
+        const vacBudget = vacation;
+        const totalExpenses = spending + vacBudget;
+
+        const ahv = age >= pensionAge ? ahvAnnualNet : 0;
+        const rental = rentalGrows
+            ? rentalMonthly * 12 * Math.pow(1 + inflation, yearsSinceRetire)
+            : rentalMonthly * 12;
+
+        const netDrawdown = totalExpenses - ahv - rental;
+        const investReturn = capital * netReturn;
+        capital = capital - netDrawdown + investReturn;
+
+        schedule.push({
+            year: y, age,
+            spending, vacation: vacBudget, totalExpenses,
+            ahv, rental, netDrawdown,
+            investReturn, capital,
+        });
+    }
+
+    // Find year capital runs out
+    const depletionYear = schedule.find(r => r.capital <= 0);
+    const depletionAge = depletionYear ? depletionYear.age : null;
+    const finalCapital = schedule[schedule.length-1].capital;
+    const totalDrawn = schedule.reduce((s,r) => s + r.netDrawdown, 0);
+
+    // KPIs
+    document.getElementById('retKpis').innerHTML = `
+        <div class="kpi-card ${finalCapital > 0 ? 'success' : 'highlight'}">
+            <div class="kpi-label">${t('kpi.capitalAtAge', {age: planAge})}</div>
+            <div class="kpi-value">${fmt(finalCapital)}</div>
+            <div class="kpi-subtitle">${finalCapital > 0 ? t('kpi.capitalPreserved') : t('kpi.capitalDepleted')}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.startingCapital')}</div>
+            <div class="kpi-value">${fmt(startCapital)}</div>
+            <div class="kpi-subtitle">${t('kpi.atAge', {age: retireAge})}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.netReturnAfterTax')}</div>
+            <div class="kpi-value">${(netReturn*100).toFixed(2)}%</div>
+            <div class="kpi-subtitle">${t('kpi.grossMinusTax', {gross: (grossReturn*100).toFixed(1), tax: (taxRate*100).toFixed(1)})}</div>
+        </div>
+        <div class="kpi-card ${depletionAge ? 'highlight' : 'success'}">
+            <div class="kpi-label">${depletionAge ? t('kpi.capitalRunsOut') : t('kpi.moneyLasts')}</div>
+            <div class="kpi-value">${depletionAge ? t('kpi.age', {age: depletionAge}) : t('kpi.beyond', {age: planAge})}</div>
+            <div class="kpi-subtitle">${depletionAge ? t('kpi.shortfall') : t('kpi.yearsCovered', {years: retDuration})}</div>
+        </div>
+    `;
+
+    // Capital chart
+    destroyChart('retCapital');
+    charts.retCapital = new Chart(document.getElementById('chartRetCapital'), {
+        type: 'line',
+        data: {
+            labels: schedule.map(r => t('chart.age', {n: r.age})),
+            datasets: [{
+                label: t('chart.capitalRemaining'),
+                data: schedule.map(r => Math.max(0, r.capital)),
+                borderColor: COLORS.teal,
+                backgroundColor: 'rgba(42,127,142,0.10)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } }
+            }
+        }
+    });
+
+    // Cash flow chart
+    destroyChart('retFlows');
+    charts.retFlows = new Chart(document.getElementById('chartRetFlows'), {
+        type: 'bar',
+        data: {
+            labels: schedule.map(r => t('chart.age', {n: r.age})),
+            datasets: [
+                { label: t('chart.totalExpenses'), data: schedule.map(r => r.totalExpenses), backgroundColor: COLORS.navy },
+                { label: t('chart.ahvPension'), data: schedule.map(r => r.ahv), backgroundColor: COLORS.olive },
+                { label: t('chart.rentalIncome'), data: schedule.map(r => r.rental), backgroundColor: COLORS.gold },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th>${t('table.age')}</th><th class="text-right">${t('table.spending')}</th><th class="text-right">${t('table.vacation')}</th><th class="text-right">${t('table.totalExpenses')}</th><th class="text-right">${t('table.ahvPension')}</th><th class="text-right">${t('table.rentalIncome')}</th><th class="text-right">${t('table.netDrawdown')}</th><th class="text-right">${t('table.investReturn')}</th><th class="text-right">${t('table.capital')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        const cls = r.capital <= 0 ? 'style="color:var(--danger);font-weight:600"' : '';
+        html += `<tr ${cls}><td>${r.year}</td><td>${r.age}</td><td class="text-right">${fmt(r.spending)}</td><td class="text-right">${fmt(r.vacation)}</td><td class="text-right">${fmt(r.totalExpenses)}</td><td class="text-right">${fmt(r.ahv)}</td><td class="text-right">${fmt(r.rental)}</td><td class="text-right">${fmt(r.netDrawdown)}</td><td class="text-right">${fmt(r.investReturn)}</td><td class="text-right">${fmt(r.capital)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('retTable').innerHTML = html;
+
+    // Store data for XLSX export
+    exportData.retirement = {
+        headers: [t('table.year'), t('table.age'), t('table.spending'), t('table.vacation'), t('table.totalExpenses'), t('table.ahvPension'), t('table.rentalIncome'), t('table.netDrawdown'), t('table.investReturn'), t('table.capital')],
+        rows: schedule.map(r => [r.year, r.age, Math.round(r.spending), Math.round(r.vacation), Math.round(r.totalExpenses), Math.round(r.ahv), Math.round(r.rental), Math.round(r.netDrawdown), Math.round(r.investReturn), Math.round(r.capital)]),
+    };
+
+    document.getElementById('retResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 3 — Capital Drawdown Comparison
+   ═══════════════════════════════════════════════════════════ */
+function selectScenario(el) {
+    document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+}
+
+function calculateDrawdownCapital(annualNeed, netReturn, inflation, duration, residual) {
+    // PV of growing annuity + residual
+    if (netReturn === inflation) {
+        return annualNeed * duration + residual / Math.pow(1 + netReturn, duration);
+    }
+    const g = inflation;
+    const r = netReturn;
+    const pvAnnuity = annualNeed * (1 - Math.pow((1+g)/(1+r), duration)) / (r - g);
+    const pvResidual = residual / Math.pow(1+r, duration);
+    return pvAnnuity + pvResidual;
+}
+
+function calculateDrawdown() {
+    const retireAge = parseInt(document.getElementById('ddRetireAge').value);
+    const netReturn = parseFloat(document.getElementById('ddNetReturn').value) / 100;
+    const inflation = parseFloat(document.getElementById('ddInflation').value) / 100;
+    const annualNeed = parseNum(document.getElementById('ddAnnualNeed').value);
+    const residual = parseNum(document.getElementById('ddResidual').value);
+
+    const scenarios = [
+        { age: 85, label: t('dd.planTo85') },
+        { age: 90, label: t('dd.planTo90') },
+        { age: 95, label: t('dd.planTo95') },
+        { age: 999, label: t('dd.perpetual') },
+    ];
+
+    // Calculate required capital for each
+    for (const sc of scenarios) {
+        if (sc.age === 999) {
+            // Perpetual: need enough that return covers inflation-adjusted drawdown
+            sc.capital = netReturn > inflation ? annualNeed / (netReturn - inflation) : Infinity;
+        } else {
+            const duration = sc.age - retireAge;
+            sc.capital = calculateDrawdownCapital(annualNeed, netReturn, inflation, duration, residual);
+        }
+    }
+
+    // Update scenario cards
+    document.getElementById('ddReq85').textContent = fmt(scenarios[0].capital);
+    document.getElementById('ddReq90').textContent = fmt(scenarios[1].capital);
+    document.getElementById('ddReq95').textContent = fmt(scenarios[2].capital);
+    document.getElementById('ddReqPerp').textContent = scenarios[3].capital === Infinity ? '\u221E' : fmt(scenarios[3].capital);
+
+    // Update duration on cards
+    document.querySelectorAll('.scenario-card').forEach(card => {
+        const planAge = parseInt(card.dataset.plan);
+        if (planAge !== 100) {
+            const durEl = card.querySelector('[id^="ddDur"]');
+            if (durEl) durEl.textContent = t('dd.years', {n: planAge - retireAge});
+        }
+    });
+
+    // Selected scenario
+    const selectedCard = document.querySelector('.scenario-card.selected');
+    const selectedAge = parseInt(selectedCard.dataset.plan);
+    const selectedSc = scenarios.find(s => s.age === selectedAge || (selectedAge === 100 && s.age === 999));
+
+    // Build projection for all scenarios up to max age
+    const maxAge = 100;
+    const maxDuration = maxAge - retireAge;
+    const projections = scenarios.map(sc => {
+        const data = [];
+        let cap = sc.capital;
+        for (let y = 0; y <= maxDuration; y++) {
+            data.push({ age: retireAge + y, capital: Math.max(0, cap) });
+            const draw = annualNeed * Math.pow(1 + inflation, y);
+            const ret = cap * netReturn;
+            cap = cap - draw + ret;
+        }
+        return { ...sc, data };
+    });
+
+    // KPIs
+    const perpCapital = scenarios[3].capital;
+    const savings = perpCapital - selectedSc.capital;
+    document.getElementById('ddKpis').innerHTML = `
+        <div class="kpi-card highlight">
+            <div class="kpi-label">${t('kpi.selected', {label: selectedSc.label})}</div>
+            <div class="kpi-value">${fmt(selectedSc.capital)}</div>
+            <div class="kpi-subtitle">${t('kpi.requiredCapital')}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.perpetualNeeds')}</div>
+            <div class="kpi-value">${perpCapital === Infinity ? '\u221E' : fmt(perpCapital)}</div>
+            <div class="kpi-subtitle">${t('kpi.capitalNeverDepletes')}</div>
+        </div>
+        <div class="kpi-card success">
+            <div class="kpi-label">${t('kpi.savingsVsPerpetual')}</div>
+            <div class="kpi-value">${savings === Infinity || savings < 0 ? 'N/A' : fmt(savings)}</div>
+            <div class="kpi-subtitle">${perpCapital !== Infinity && perpCapital > 0 ? t('kpi.lessNeeded', {pct: (savings/perpCapital*100).toFixed(1)}) : ''}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.annualDrawdownY1')}</div>
+            <div class="kpi-value">${fmt(annualNeed)}</div>
+            <div class="kpi-subtitle">${t('kpi.growingAt', {rate: (inflation*100).toFixed(1)})}</div>
+        </div>
+    `;
+
+    // Chart
+    destroyChart('ddCompare');
+    charts.ddCompare = new Chart(document.getElementById('chartDdCompare'), {
+        type: 'line',
+        data: {
+            labels: projections[0].data.map(d => t('chart.age', {n: d.age})),
+            datasets: projections.map((p, i) => ({
+                label: p.label,
+                data: p.data.map(d => d.capital),
+                borderColor: COLORS.scenarios[i],
+                backgroundColor: 'transparent',
+                borderWidth: p.age === (selectedAge === 100 ? 999 : selectedAge) ? 3 : 1.5,
+                borderDash: p.age === 999 ? [6,3] : [],
+                tension: 0.3,
+                pointRadius: 0,
+            }))
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } }, beginAtZero: true },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: {
+                    mode: 'index', intersect: false,
+                    callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` }
+                }
+            },
+            interaction: { mode: 'index', intersect: false },
+        }
+    });
+
+    // Table for selected scenario
+    const selProj = projections.find(p => p.age === (selectedAge === 100 ? 999 : selectedAge));
+    let html = `<table><thead><tr><th>${t('table.age')}</th><th class="text-right">${t('table.capitalStart')}</th><th class="text-right">${t('table.drawdown')}</th><th class="text-right">${t('table.return')}</th><th class="text-right">${t('table.capitalEnd')}</th></tr></thead><tbody>`;
+    let cap = selProj.capital;
+    for (let y = 0; y < maxDuration && cap > 0; y++) {
+        const draw = annualNeed * Math.pow(1 + inflation, y);
+        const ret = cap * netReturn;
+        const endCap = cap - draw + ret;
+        const cls = endCap <= 0 ? 'style="color:var(--danger);font-weight:600"' : '';
+        html += `<tr ${cls}><td>${retireAge + y}</td><td class="text-right">${fmt(cap)}</td><td class="text-right">${fmt(draw)}</td><td class="text-right">${fmt(ret)}</td><td class="text-right">${fmt(Math.max(0,endCap))}</td></tr>`;
+        cap = endCap;
+        if (cap <= 0) break;
+    }
+    html += '</tbody></table>';
+    document.getElementById('ddTable').innerHTML = html;
+
+    // Store data for XLSX export
+    const ddRows = [];
+    let capExport = selProj.capital;
+    for (let y = 0; y < maxDuration && capExport > 0; y++) {
+        const draw = annualNeed * Math.pow(1 + inflation, y);
+        const ret = capExport * netReturn;
+        const endCap = capExport - draw + ret;
+        ddRows.push([retireAge + y, Math.round(capExport), Math.round(draw), Math.round(ret), Math.round(Math.max(0, endCap))]);
+        capExport = endCap;
+        if (capExport <= 0) break;
+    }
+    exportData.drawdown = {
+        headers: [t('table.age'), t('table.capitalStart'), t('table.drawdown'), t('table.return'), t('table.capitalEnd')],
+        rows: ddRows,
+    };
+
+    document.getElementById('ddResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 4 — Mortgage Calculator
+   ═══════════════════════════════════════════════════════════ */
+function calculateMortgage() {
+    const price = parseNum(document.getElementById('mortPrice').value);
+    const downPct = parseFloat(document.getElementById('mortDown').value) / 100;
+    const rate = parseFloat(document.getElementById('mortRate').value) / 100;
+    const term = parseInt(document.getElementById('mortTerm').value);
+    const extra = parseNum(document.getElementById('mortExtra').value);
+
+    const loan = price * (1 - downPct);
+    const monthlyRate = rate / 12;
+    const nPayments = term * 12;
+    const ltv = (1 - downPct) * 100;
+
+    // Standard monthly payment (annuity formula)
+    const monthlyPayment = monthlyRate > 0
+        ? loan * monthlyRate * Math.pow(1 + monthlyRate, nPayments) / (Math.pow(1 + monthlyRate, nPayments) - 1)
+        : loan / nPayments;
+
+    // Build amortization schedule year by year
+    const schedule = [];
+    let balance = loan;
+    let totalInterest = 0;
+    let actualPayoffMonths = 0;
+    let paidOff = false;
+
+    for (let y = 1; y <= term; y++) {
+        let yearPrincipal = 0;
+        let yearInterest = 0;
+        let yearExtra = 0;
+        let yearPayment = 0;
+
+        for (let m = 0; m < 12; m++) {
+            if (balance <= 0) break;
+            const intPayment = balance * monthlyRate;
+            let prinPayment = monthlyPayment - intPayment;
+            let extraPayment = extra;
+
+            if (prinPayment + extraPayment > balance) {
+                extraPayment = Math.max(0, balance - prinPayment);
+                if (prinPayment > balance) prinPayment = balance;
+            }
+
+            balance -= (prinPayment + extraPayment);
+            if (balance < 0) balance = 0;
+
+            yearInterest += intPayment;
+            yearPrincipal += prinPayment;
+            yearExtra += extraPayment;
+            yearPayment += monthlyPayment + extraPayment;
+
+            if (!paidOff) actualPayoffMonths++;
+            if (balance <= 0 && !paidOff) paidOff = true;
+        }
+
+        totalInterest += yearInterest;
+        schedule.push({ year: y, payment: yearPayment, principal: yearPrincipal, interest: yearInterest, extra: yearExtra, balance });
+        if (balance <= 0) break;
+    }
+
+    const payoffYears = Math.floor(actualPayoffMonths / 12);
+    const payoffMonths = actualPayoffMonths % 12;
+
+    // KPIs
+    document.getElementById('mortKpis').innerHTML = `
+        <div class="kpi-card highlight">
+            <div class="kpi-label">${t('kpi.monthlyPayment')}</div>
+            <div class="kpi-value">${fmt(monthlyPayment + extra)}</div>
+            <div class="kpi-subtitle">${t('kpi.principalAndInterest')}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.totalInterestMort')}</div>
+            <div class="kpi-value">${fmt(totalInterest)}</div>
+            <div class="kpi-subtitle">${t('kpi.overLoanLife', {years: term})}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.ltvRatio')}</div>
+            <div class="kpi-value">${ltv.toFixed(0)}%</div>
+            <div class="kpi-subtitle">${t('kpi.loanOfValue', {pct: ltv.toFixed(0)})}</div>
+        </div>
+        <div class="kpi-card success">
+            <div class="kpi-label">${t('kpi.payoffTime')}</div>
+            <div class="kpi-value">${t('kpi.yearsMonths', {y: payoffYears, m: payoffMonths})}</div>
+            <div class="kpi-subtitle">${extra > 0 ? t('kpi.withExtraPayments') : t('kpi.noExtraPayments')}</div>
+        </div>
+    `;
+
+    // Doughnut — principal vs interest
+    destroyChart('mortPie');
+    charts.mortPie = new Chart(document.getElementById('chartMortPie'), {
+        type: 'doughnut',
+        data: {
+            labels: [t('chart.principal'), t('chart.interestMort')],
+            datasets: [{ data: [loan, totalInterest], backgroundColor: [COLORS.teal, COLORS.gold], borderWidth: 0 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '55%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/(loan+totalInterest)*100).toFixed(1)}%)` } }
+            }
+        }
+    });
+
+    // Stacked bar — year-by-year
+    destroyChart('mortBar');
+    charts.mortBar = new Chart(document.getElementById('chartMortBar'), {
+        type: 'bar',
+        data: {
+            labels: schedule.map(r => t('chart.year', {n: r.year})),
+            datasets: [
+                { label: t('chart.principal'), data: schedule.map(r => r.principal), backgroundColor: COLORS.teal },
+                { label: t('chart.interestMort'), data: schedule.map(r => r.interest), backgroundColor: COLORS.gold },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, ticks: { font: { size: 10 }, maxTicksLimit: 15 } },
+                y: { stacked: true, ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.payment')}</th><th class="text-right">${t('table.principalPaid')}</th><th class="text-right">${t('table.interestPaid')}</th><th class="text-right">${t('table.extraPayment')}</th><th class="text-right">${t('table.remainingBalance')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.payment)}</td><td class="text-right">${fmt(r.principal)}</td><td class="text-right">${fmt(r.interest)}</td><td class="text-right">${fmt(r.extra)}</td><td class="text-right">${fmt(r.balance)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('mortTable').innerHTML = html;
+
+    exportData.mortgage = {
+        headers: [t('table.year'), t('table.payment'), t('table.principalPaid'), t('table.interestPaid'), t('table.extraPayment'), t('table.remainingBalance')],
+        rows: schedule.map(r => [r.year, Math.round(r.payment), Math.round(r.principal), Math.round(r.interest), Math.round(r.extra), Math.round(r.balance)]),
+    };
+    document.getElementById('mortResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 5 — Loan Comparison
+   ═══════════════════════════════════════════════════════════ */
+function calculateLoanComparison() {
+    const amountA = parseNum(document.getElementById('loanAmountA').value);
+    const rateA = parseFloat(document.getElementById('loanRateA').value) / 100;
+    const termA = parseInt(document.getElementById('loanTermA').value);
+    const amountB = parseNum(document.getElementById('loanAmountB').value);
+    const rateB = parseFloat(document.getElementById('loanRateB').value) / 100;
+    const termB = parseInt(document.getElementById('loanTermB').value);
+
+    function calcMonthly(principal, rate, years) {
+        const r = rate / 12, n = years * 12;
+        return r > 0 ? principal * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1) : principal / n;
+    }
+
+    const monthlyA = calcMonthly(amountA, rateA, termA);
+    const monthlyB = calcMonthly(amountB, rateB, termB);
+    const totalCostA = monthlyA * termA * 12;
+    const totalCostB = monthlyB * termB * 12;
+    const totalInterestA = totalCostA - amountA;
+    const totalInterestB = totalCostB - amountB;
+
+    const maxTerm = Math.max(termA, termB);
+    const schedule = [];
+    let balA = amountA, balB = amountB, cumIntA = 0, cumIntB = 0;
+    const rA = rateA / 12, rB = rateB / 12;
+
+    for (let y = 1; y <= maxTerm; y++) {
+        for (let m = 0; m < 12; m++) {
+            if (balA > 0) { const i = balA * rA; cumIntA += i; balA -= (monthlyA - i); if (balA < 0) balA = 0; }
+            if (balB > 0) { const i = balB * rB; cumIntB += i; balB -= (monthlyB - i); if (balB < 0) balB = 0; }
+        }
+        schedule.push({ year: y, balanceA: balA, balanceB: balB, cumInterestA: cumIntA, cumInterestB: cumIntB });
+    }
+
+    const paymentDiff = Math.abs(monthlyA - monthlyB);
+    const interestSaved = Math.abs(totalInterestA - totalInterestB);
+
+    // KPIs
+    document.getElementById('loanKpis').innerHTML = `
+        <div class="kpi-card highlight">
+            <div class="kpi-label">${t('kpi.paymentDiff')}</div>
+            <div class="kpi-value">${fmt(paymentDiff)}</div>
+            <div class="kpi-subtitle">${t('kpi.perMonth')}</div>
+        </div>
+        <div class="kpi-card success">
+            <div class="kpi-label">${t('kpi.interestSaved')}</div>
+            <div class="kpi-value">${fmt(interestSaved)}</div>
+            <div class="kpi-subtitle">${t('kpi.withCheaperLoan')}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.totalCostA')}</div>
+            <div class="kpi-value">${fmt(totalCostA)}</div>
+            <div class="kpi-subtitle">${t('kpi.overTerm', {years: termA})}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.totalCostB')}</div>
+            <div class="kpi-value">${fmt(totalCostB)}</div>
+            <div class="kpi-subtitle">${t('kpi.overTerm', {years: termB})}</div>
+        </div>
+    `;
+
+    // Balance line chart
+    destroyChart('loanBalance');
+    charts.loanBalance = new Chart(document.getElementById('chartLoanBalance'), {
+        type: 'line',
+        data: {
+            labels: schedule.map(r => t('chart.year', {n: r.year})),
+            datasets: [
+                { label: t('chart.balanceA'), data: schedule.map(r => r.balanceA), borderColor: COLORS.teal, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+                { label: t('chart.balanceB'), data: schedule.map(r => r.balanceB), borderColor: COLORS.gold, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } }, beginAtZero: true },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Cost breakdown grouped bar
+    destroyChart('loanCost');
+    charts.loanCost = new Chart(document.getElementById('chartLoanCost'), {
+        type: 'bar',
+        data: {
+            labels: [t('loan.loanA'), t('loan.loanB')],
+            datasets: [
+                { label: t('chart.principal'), data: [amountA, amountB], backgroundColor: COLORS.teal },
+                { label: t('chart.interestMort'), data: [totalInterestA, totalInterestB], backgroundColor: COLORS.gold },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { font: { size: 10 } } },
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.balanceA')}</th><th class="text-right">${t('table.balanceB')}</th><th class="text-right">${t('table.cumInterestA')}</th><th class="text-right">${t('table.cumInterestB')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.balanceA)}</td><td class="text-right">${fmt(r.balanceB)}</td><td class="text-right">${fmt(r.cumInterestA)}</td><td class="text-right">${fmt(r.cumInterestB)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('loanTable').innerHTML = html;
+
+    exportData.loanComp = {
+        headers: [t('table.year'), t('table.balanceA'), t('table.balanceB'), t('table.cumInterestA'), t('table.cumInterestB')],
+        rows: schedule.map(r => [r.year, Math.round(r.balanceA), Math.round(r.balanceB), Math.round(r.cumInterestA), Math.round(r.cumInterestB)]),
+    };
+    document.getElementById('loanResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 6 — Savings Goal
+   ═══════════════════════════════════════════════════════════ */
+function calculateSavingsGoal() {
+    const target = parseNum(document.getElementById('saveTarget').value);
+    const current = parseNum(document.getElementById('saveCurrent').value);
+    const monthly = parseNum(document.getElementById('saveMonthly').value);
+    const rate = parseFloat(document.getElementById('saveReturn').value) / 100;
+    const years = parseInt(document.getElementById('saveYears').value);
+
+    const monthlyRate = rate / 12;
+    const schedule = [];
+    let balance = current;
+
+    for (let y = 1; y <= years; y++) {
+        let yearContrib = 0, yearInterest = 0;
+        for (let m = 0; m < 12; m++) {
+            const interest = balance * monthlyRate;
+            balance += interest + monthly;
+            yearInterest += interest;
+            yearContrib += monthly;
+        }
+        schedule.push({ year: y, contributions: yearContrib, interest: yearInterest, balance, pctOfGoal: balance / target * 100 });
+    }
+
+    const projectedBalance = balance;
+    const totalContributions = current + monthly * 12 * years;
+    const totalInterest = projectedBalance - totalContributions;
+
+    // Required monthly to reach target
+    const n = years * 12;
+    const compounded = Math.pow(1 + monthlyRate, n);
+    const requiredMonthly = monthlyRate > 0
+        ? (target - current * compounded) / ((compounded - 1) / monthlyRate)
+        : (target - current) / n;
+
+    const onTrack = projectedBalance >= target;
+    const diff = projectedBalance - target;
+
+    // KPIs
+    document.getElementById('saveKpis').innerHTML = `
+        <div class="kpi-card highlight">
+            <div class="kpi-label">${t('kpi.projectedBalance')}</div>
+            <div class="kpi-value">${fmt(projectedBalance)}</div>
+            <div class="kpi-subtitle">${t('kpi.atEndOfTerm', {years})}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.targetAmount')}</div>
+            <div class="kpi-value">${fmt(target)}</div>
+            <div class="kpi-subtitle">${t('kpi.yourGoal')}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.requiredMonthly')}</div>
+            <div class="kpi-value">${fmt(Math.max(0, requiredMonthly))}</div>
+            <div class="kpi-subtitle">${t('kpi.toReachTarget')}</div>
+        </div>
+        <div class="kpi-card ${onTrack ? 'success' : 'highlight'}">
+            <div class="kpi-label">${t('kpi.onTrack')}</div>
+            <div class="kpi-value">${onTrack ? '\u2713' : '\u2717'}</div>
+            <div class="kpi-subtitle">${onTrack ? (diff > 0 ? t('kpi.surplus', {amount: fmt(diff)}) : t('kpi.onTrackYes')) : t('kpi.onTrackNo', {amount: fmt(Math.abs(diff))})}</div>
+        </div>
+    `;
+
+    // Line chart with target line
+    destroyChart('saveLine');
+    charts.saveLine = new Chart(document.getElementById('chartSaveLine'), {
+        type: 'line',
+        data: {
+            labels: ['0', ...schedule.map(r => t('chart.year', {n: r.year}))],
+            datasets: [
+                { label: t('chart.projectedBalance'), data: [current, ...schedule.map(r => r.balance)], borderColor: COLORS.teal, backgroundColor: 'rgba(42,127,142,0.10)', fill: true, tension: 0.3, pointRadius: 3 },
+                { label: t('chart.targetLine'), data: Array(years + 1).fill(target), borderColor: COLORS.copper, borderDash: [8, 4], backgroundColor: 'transparent', pointRadius: 0, borderWidth: 2 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } }, beginAtZero: true },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            }
+        }
+    });
+
+    // Doughnut — contributions vs interest
+    destroyChart('savePie');
+    charts.savePie = new Chart(document.getElementById('chartSavePie'), {
+        type: 'doughnut',
+        data: {
+            labels: [t('chart.contributionsTotal'), t('chart.interestTotal')],
+            datasets: [{ data: [totalContributions, Math.max(0, totalInterest)], backgroundColor: [COLORS.teal, COLORS.gold], borderWidth: 0 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '55%',
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.raw)} (${(ctx.raw/projectedBalance*100).toFixed(1)}%)` } }
+            }
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.contributions')}</th><th class="text-right">${t('table.interestSave')}</th><th class="text-right">${t('table.balance')}</th><th class="text-right">${t('table.pctOfGoal')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        const cls = r.pctOfGoal >= 100 ? 'style="color:var(--success);font-weight:600"' : '';
+        html += `<tr ${cls}><td>${r.year}</td><td class="text-right">${fmt(r.contributions)}</td><td class="text-right">${fmt(r.interest)}</td><td class="text-right">${fmt(r.balance)}</td><td class="text-right">${r.pctOfGoal.toFixed(1)}%</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('saveTable').innerHTML = html;
+
+    exportData.savingsGoal = {
+        headers: [t('table.year'), t('table.contributions'), t('table.interestSave'), t('table.balance'), t('table.pctOfGoal')],
+        rows: schedule.map(r => [r.year, Math.round(r.contributions), Math.round(r.interest), Math.round(r.balance), r.pctOfGoal.toFixed(1) + '%']),
+    };
+    document.getElementById('saveResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TAB 7 — Rent vs. Buy
+   ═══════════════════════════════════════════════════════════ */
+function calculateRentVsBuy() {
+    const price = parseNum(document.getElementById('rvbPrice').value);
+    const downPct = parseFloat(document.getElementById('rvbDown').value) / 100;
+    const mortRate = parseFloat(document.getElementById('rvbMortRate').value) / 100;
+    const mortTerm = parseInt(document.getElementById('rvbMortTerm').value);
+    const maintPct = parseFloat(document.getElementById('rvbMaint').value) / 100;
+    const propTax = parseNum(document.getElementById('rvbPropTax').value);
+    const apprec = parseFloat(document.getElementById('rvbApprec').value) / 100;
+    const rent = parseNum(document.getElementById('rvbRent').value);
+    const rentInc = parseFloat(document.getElementById('rvbRentInc').value) / 100;
+    const investReturn = parseFloat(document.getElementById('rvbInvestReturn').value) / 100;
+
+    const downPayment = price * downPct;
+    const loanAmount = price - downPayment;
+    const monthlyMortRate = mortRate / 12;
+    const nPayments = mortTerm * 12;
+    const monthlyMortgage = monthlyMortRate > 0
+        ? loanAmount * monthlyMortRate * Math.pow(1 + monthlyMortRate, nPayments) / (Math.pow(1 + monthlyMortRate, nPayments) - 1)
+        : loanAmount / nPayments;
+
+    const duration = mortTerm;
+    const schedule = [];
+    let mortBalance = loanAmount;
+    let propertyValue = price;
+    let renterPortfolio = downPayment;
+    let cumBuyerCosts = downPayment;
+    let cumRenterCosts = 0;
+    let breakEvenYear = null;
+
+    for (let y = 1; y <= duration; y++) {
+        const annualRent = rent * 12 * Math.pow(1 + rentInc, y - 1);
+        const annualMortgage = monthlyMortgage * 12;
+        const annualMaint = propertyValue * maintPct;
+        const buyerAnnualCost = annualMortgage + annualMaint + propTax;
+
+        for (let m = 0; m < 12; m++) {
+            if (mortBalance > 0) {
+                const intPmt = mortBalance * monthlyMortRate;
+                mortBalance -= (monthlyMortgage - intPmt);
+                if (mortBalance < 0) mortBalance = 0;
+            }
+        }
+
+        propertyValue *= (1 + apprec);
+        const buyerEquity = propertyValue - mortBalance;
+
+        const costDiff = buyerAnnualCost - annualRent;
+        renterPortfolio = renterPortfolio * (1 + investReturn) + costDiff;
+        if (renterPortfolio < 0) renterPortfolio = 0;
+
+        cumBuyerCosts += buyerAnnualCost;
+        cumRenterCosts += annualRent;
+
+        if (!breakEvenYear && buyerEquity > renterPortfolio) breakEvenYear = y;
+
+        schedule.push({ year: y, buyerEquity, buyerCosts: cumBuyerCosts, renterPortfolio, renterCosts: cumRenterCosts });
+    }
+
+    const finalBuyerEquity = schedule[schedule.length - 1].buyerEquity;
+    const finalRenterPortfolio = schedule[schedule.length - 1].renterPortfolio;
+    const netAdvantage = finalBuyerEquity - finalRenterPortfolio;
+
+    // KPIs
+    document.getElementById('rvbKpis').innerHTML = `
+        <div class="kpi-card ${breakEvenYear ? 'success' : 'highlight'}">
+            <div class="kpi-label">${t('kpi.breakEvenYear')}</div>
+            <div class="kpi-value">${breakEvenYear ? t('kpi.yearN', {n: breakEvenYear}) : '\u2014'}</div>
+            <div class="kpi-subtitle">${breakEvenYear ? t('kpi.buyerAdvantage') : t('kpi.neverBreakEven')}</div>
+        </div>
+        <div class="kpi-card info">
+            <div class="kpi-label">${t('kpi.buyerEquity')}</div>
+            <div class="kpi-value">${fmt(finalBuyerEquity)}</div>
+            <div class="kpi-subtitle">${t('kpi.atYear', {n: duration})}</div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-label">${t('kpi.renterPortfolio')}</div>
+            <div class="kpi-value">${fmt(finalRenterPortfolio)}</div>
+            <div class="kpi-subtitle">${t('kpi.atYear', {n: duration})}</div>
+        </div>
+        <div class="kpi-card ${netAdvantage >= 0 ? 'success' : 'highlight'}">
+            <div class="kpi-label">${t('kpi.netAdvantage')}</div>
+            <div class="kpi-value">${fmt(Math.abs(netAdvantage))}</div>
+            <div class="kpi-subtitle">${netAdvantage >= 0 ? t('kpi.buyingBetter', {amount: fmt(netAdvantage)}) : t('kpi.rentingBetter', {amount: fmt(Math.abs(netAdvantage))})}</div>
+        </div>
+    `;
+
+    // Wealth comparison line chart
+    destroyChart('rvbWealth');
+    charts.rvbWealth = new Chart(document.getElementById('chartRvbWealth'), {
+        type: 'line',
+        data: {
+            labels: schedule.map(r => t('chart.year', {n: r.year})),
+            datasets: [
+                { label: t('chart.buyerEquity'), data: schedule.map(r => r.buyerEquity), borderColor: COLORS.teal, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+                { label: t('chart.renterPortfolio'), data: schedule.map(r => r.renterPortfolio), borderColor: COLORS.gold, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { mode: 'index', intersect: false, callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            },
+            interaction: { mode: 'index', intersect: false },
+        }
+    });
+
+    // Cumulative costs line chart
+    destroyChart('rvbCosts');
+    charts.rvbCosts = new Chart(document.getElementById('chartRvbCosts'), {
+        type: 'line',
+        data: {
+            labels: schedule.map(r => t('chart.year', {n: r.year})),
+            datasets: [
+                { label: t('chart.buyerCosts'), data: schedule.map(r => r.buyerCosts), borderColor: COLORS.navy, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+                { label: t('chart.renterCosts'), data: schedule.map(r => r.renterCosts), borderColor: COLORS.copper, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { ticks: { callback: v => '\u20AC' + fmtN(v), font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+            },
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true, pointStyle: 'circle' } },
+                tooltip: { mode: 'index', intersect: false, callbacks: { label: ctx => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } }
+            },
+            interaction: { mode: 'index', intersect: false },
+        }
+    });
+
+    // Table
+    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.buyerEquity')}</th><th class="text-right">${t('table.buyerCosts')}</th><th class="text-right">${t('table.renterPortfolio')}</th><th class="text-right">${t('table.renterCosts')}</th></tr></thead><tbody>`;
+    for (const r of schedule) {
+        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.buyerEquity)}</td><td class="text-right">${fmt(r.buyerCosts)}</td><td class="text-right">${fmt(r.renterPortfolio)}</td><td class="text-right">${fmt(r.renterCosts)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    document.getElementById('rvbTable').innerHTML = html;
+
+    exportData.rentBuy = {
+        headers: [t('table.year'), t('table.buyerEquity'), t('table.buyerCosts'), t('table.renterPortfolio'), t('table.renterCosts')],
+        rows: schedule.map(r => [r.year, Math.round(r.buyerEquity), Math.round(r.buyerCosts), Math.round(r.renterPortfolio), Math.round(r.renterCosts)]),
+    };
+    document.getElementById('rvbResults').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Auto-calculate on page load
+   ═══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+    // Restore saved language
+    const saved = localStorage.getItem('lang') || 'en';
+    currentLang = saved;
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === saved);
+    });
+    applyTranslations();
+    calculateInvestment();
+});
+</script>
+
+</body>
+</html>
