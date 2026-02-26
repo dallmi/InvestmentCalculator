@@ -1620,15 +1620,20 @@ async function exportXlsx(tab) {
         // Use CSS dimensions for correct aspect ratio (not retina-scaled internal pixels)
         const cssW = cv.clientWidth || cv.offsetWidth || cv.width;
         const cssH = cv.clientHeight || cv.offsetHeight || cv.height;
-        const colSpan = 12;
-        const aspect = cssH / cssW;
-        const rowSpan = Math.round(colSpan * aspect * 2.5); // approx row-to-col ratio
+
+        // Use explicit pixel dimensions to preserve exact aspect ratio
+        const targetW = 700;
+        const scale = targetW / cssW;
+        const targetH = Math.round(cssH * scale);
 
         ws.addImage(imageId, {
             tl: { col: 0, row: imgRow },
-            br: { col: colSpan, row: imgRow + rowSpan },
+            ext: { width: targetW, height: targetH },
         });
-        imgRow += rowSpan + 2; // gap between charts
+
+        // Estimate rows the image occupies (~20px per row) for spacing
+        const estRows = Math.ceil(targetH / 20) + 2;
+        imgRow += estRows;
     });
 
     // ── Download ──
