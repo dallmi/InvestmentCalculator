@@ -347,7 +347,7 @@
                 </div>
                 <div class="form-group">
                     <label for="returnRate" data-i18n="invest.returnRate">Return Rate (%)</label>
-                    <input type="number" id="returnRate" value="6" step="0.1" min="0" max="50">
+                    <input type="number" id="returnRate" value="6" step="0.5" min="0" max="50">
                 </div>
                 <div class="form-group">
                     <label for="compounding" data-i18n="invest.compounded">Compounded</label>
@@ -394,10 +394,10 @@
                     <button type="button" class="export-btn" onclick="exportChartPng('chartPie', 'breakdown')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
 
-                <button class="details-toggle" onclick="toggleTable('investTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('investTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="invest.showTable">Show year-by-year table</span>
                 </button>
-                <div id="investTableWrap" style="display:none;">
+                <div id="investTableWrap" style="display:block;">
                     <div class="table-container" id="investTable"></div>
                 </div>
             </div>
@@ -443,11 +443,11 @@
                 </div>
                 <div class="form-group">
                     <label for="retInflation" data-i18n="ret.inflationRate">Annual Inflation Rate (%)</label>
-                    <input type="number" id="retInflation" value="2.2" step="0.1" min="0" max="15">
+                    <input type="number" id="retInflation" value="2.2" step="0.5" min="0" max="15">
                 </div>
                 <div class="form-group">
                     <label for="retReturn" data-i18n="ret.postRetReturn">Post-Retirement Return (%)</label>
-                    <input type="number" id="retReturn" value="6" step="0.1" min="0" max="20">
+                    <input type="number" id="retReturn" value="6" step="0.5" min="0" max="20">
                 </div>
                 <div class="form-group">
                     <label for="retTax" data-i18n="ret.taxCapGains">Tax on Capital Gains (%)</label>
@@ -508,10 +508,10 @@
                     <button type="button" class="export-btn" onclick="exportChartPng('chartRetCapital', 'retirement-capital')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
 
-                <button class="details-toggle" onclick="toggleTable('retTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('retTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="ret.showTable">Show year-by-year table</span>
                 </button>
-                <div id="retTableWrap" style="display:none;">
+                <div id="retTableWrap" style="display:block;">
                     <div class="table-container" id="retTable"></div>
                 </div>
             </div>
@@ -537,7 +537,7 @@
                 </div>
                 <div class="form-group">
                     <label for="ddInflation" data-i18n="dd.annualInflation">Annual Inflation (%)</label>
-                    <input type="number" id="ddInflation" value="2.2" step="0.1" min="0" max="15">
+                    <input type="number" id="ddInflation" value="2.2" step="0.5" min="0" max="15">
                 </div>
                 <div class="form-group">
                     <label for="ddAnnualNeed" data-i18n="dd.annualDrawdown">Annual Net Drawdown Year 1 (&euro;)</label>
@@ -591,10 +591,10 @@
                     <button type="button" class="export-btn" onclick="exportChartPng('chartDdCompare', 'drawdown-scenarios')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
 
-                <button class="details-toggle" onclick="toggleTable('ddTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('ddTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="dd.showTable">Show year-by-year table</span>
                 </button>
-                <div id="ddTableWrap" style="display:none;">
+                <div id="ddTableWrap" style="display:block;">
                     <div class="table-container" id="ddTable"></div>
                 </div>
             </div>
@@ -618,7 +618,7 @@
                 </div>
                 <div class="form-group">
                     <label for="mortRate" data-i18n="mort.interestRate">Interest Rate (%)</label>
-                    <input type="number" id="mortRate" value="3.5" step="0.1" min="0" max="20">
+                    <input type="number" id="mortRate" value="3.5" step="0.5" min="0" max="20">
                 </div>
                 <div class="form-group">
                     <label for="mortTerm" data-i18n="mort.loanTerm">Loan Term (Years)</label>
@@ -648,10 +648,10 @@
                     <button type="button" class="export-btn" onclick="exportXlsx('mortgage')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
                     <button type="button" class="export-btn" onclick="exportChartPng('chartMortPie', 'mortgage')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
-                <button class="details-toggle" onclick="toggleTable('mortTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('mortTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="mort.showTable">Show amortization table</span>
                 </button>
-                <div id="mortTableWrap" style="display:none;">
+                <div id="mortTableWrap" style="display:block;">
                     <div class="table-container" id="mortTable"></div>
                 </div>
             </div>
@@ -673,7 +673,7 @@
                 </div>
                 <div class="form-group">
                     <label for="loanRateA" data-i18n="loan.rate">Interest Rate (%)</label>
-                    <input type="number" id="loanRateA" value="3.5" step="0.1" min="0" max="30">
+                    <input type="number" id="loanRateA" value="3.5" step="0.5" min="0" max="30">
                 </div>
                 <div class="form-group">
                     <label for="loanTermA" data-i18n="loan.term">Term (Years)</label>
@@ -689,7 +689,7 @@
                 </div>
                 <div class="form-group">
                     <label for="loanRateB" data-i18n="loan.rate">Interest Rate (%)</label>
-                    <input type="number" id="loanRateB" value="4.2" step="0.1" min="0" max="30">
+                    <input type="number" id="loanRateB" value="4.2" step="0.5" min="0" max="30">
                 </div>
                 <div class="form-group">
                     <label for="loanTermB" data-i18n="loan.term">Term (Years)</label>
@@ -715,10 +715,10 @@
                     <button type="button" class="export-btn" onclick="exportXlsx('loanComp')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
                     <button type="button" class="export-btn" onclick="exportChartPng('chartLoanBalance', 'loan-comparison')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
-                <button class="details-toggle" onclick="toggleTable('loanTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('loanTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="loan.showTable">Show comparison table</span>
                 </button>
-                <div id="loanTableWrap" style="display:none;">
+                <div id="loanTableWrap" style="display:block;">
                     <div class="table-container" id="loanTable"></div>
                 </div>
             </div>
@@ -746,7 +746,7 @@
                 </div>
                 <div class="form-group">
                     <label for="saveReturn" data-i18n="save.returnRate">Expected Return (%)</label>
-                    <input type="number" id="saveReturn" value="5" step="0.1" min="0" max="30">
+                    <input type="number" id="saveReturn" value="5" step="0.5" min="0" max="30">
                 </div>
                 <div class="form-group">
                     <label for="saveYears" data-i18n="save.timeHorizon">Time Horizon (Years)</label>
@@ -772,10 +772,10 @@
                     <button type="button" class="export-btn" onclick="exportXlsx('savingsGoal')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
                     <button type="button" class="export-btn" onclick="exportChartPng('chartSaveLine', 'savings-goal')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
-                <button class="details-toggle" onclick="toggleTable('saveTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('saveTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="save.showTable">Show year-by-year table</span>
                 </button>
-                <div id="saveTableWrap" style="display:none;">
+                <div id="saveTableWrap" style="display:block;">
                     <div class="table-container" id="saveTable"></div>
                 </div>
             </div>
@@ -801,7 +801,7 @@
                 </div>
                 <div class="form-group">
                     <label for="rvbMortRate" data-i18n="rvb.mortgageRate">Mortgage Rate (%)</label>
-                    <input type="number" id="rvbMortRate" value="3.5" step="0.1" min="0" max="20">
+                    <input type="number" id="rvbMortRate" value="3.5" step="0.5" min="0" max="20">
                 </div>
                 <div class="form-group">
                     <label for="rvbMortTerm" data-i18n="rvb.mortgageTerm">Mortgage Term (Years)</label>
@@ -809,7 +809,7 @@
                 </div>
                 <div class="form-group">
                     <label for="rvbMaint" data-i18n="rvb.maintenance">Annual Maintenance (%)</label>
-                    <input type="number" id="rvbMaint" value="1" step="0.1" min="0" max="10">
+                    <input type="number" id="rvbMaint" value="1" step="0.5" min="0" max="10">
                 </div>
                 <div class="form-group">
                     <label for="rvbPropTax" data-i18n="rvb.propertyTax">Property Tax / Year (&euro;)</label>
@@ -817,7 +817,7 @@
                 </div>
                 <div class="form-group">
                     <label for="rvbApprec" data-i18n="rvb.appreciation">Property Appreciation (%)</label>
-                    <input type="number" id="rvbApprec" value="2" step="0.1" min="-5" max="15">
+                    <input type="number" id="rvbApprec" value="2" step="0.5" min="-5" max="15">
                 </div>
             </div>
 
@@ -829,11 +829,15 @@
                 </div>
                 <div class="form-group">
                     <label for="rvbRentInc" data-i18n="rvb.rentIncrease">Annual Rent Increase (%)</label>
-                    <input type="number" id="rvbRentInc" value="2" step="0.1" min="0" max="15">
+                    <input type="number" id="rvbRentInc" value="2" step="0.5" min="0" max="15">
                 </div>
                 <div class="form-group">
                     <label for="rvbInvestReturn" data-i18n="rvb.investReturn">Investment Return on Savings (%)</label>
-                    <input type="number" id="rvbInvestReturn" value="6" step="0.1" min="0" max="30">
+                    <input type="number" id="rvbInvestReturn" value="6" step="0.5" min="0" max="30">
+                </div>
+                <div class="form-group">
+                    <label for="rvbCapTax" data-i18n="rvb.capTax">Capital Gains Tax (%)</label>
+                    <input type="number" id="rvbCapTax" value="26.375" step="0.5" min="0" max="60">
                 </div>
             </div>
 
@@ -855,10 +859,10 @@
                     <button type="button" class="export-btn" onclick="exportXlsx('rentBuy')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 11.5l2 3.5-2 3.5h1.7l1.3-2.3 1.3 2.3h1.7l-2-3.5 2-3.5h-1.7L12.5 14l-1.3-2.5H9.5z"/></svg> XLSX</button>
                     <button type="button" class="export-btn" onclick="exportChartPng('chartRvbWealth', 'rent-vs-buy')"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg> Charts PNG</button>
                 </div>
-                <button class="details-toggle" onclick="toggleTable('rvbTableWrap', this)">
+                <button class="details-toggle open" onclick="toggleTable('rvbTableWrap', this)">
                     <span class="arrow">&#9654;</span> <span data-i18n="rvb.showTable">Show year-by-year table</span>
                 </button>
-                <div id="rvbTableWrap" style="display:none;">
+                <div id="rvbTableWrap" style="display:block;">
                     <div class="table-container" id="rvbTable"></div>
                 </div>
             </div>
@@ -1133,6 +1137,7 @@ const translations = {
         'rvb.monthlyRent': 'Monthly Rent (\u20AC)',
         'rvb.rentIncrease': 'Annual Rent Increase (%)',
         'rvb.investReturn': 'Investment Return on Savings (%)',
+        'rvb.capTax': 'Capital Gains Tax (%)',
         'rvb.calculate': 'Compare Rent vs. Buy',
         'rvb.wealthChart': 'Wealth Comparison',
         'rvb.wealthSub': 'Buyer equity vs. renter portfolio',
@@ -1143,6 +1148,10 @@ const translations = {
         'kpi.yearN': 'Year {n}',
         'kpi.buyerAdvantage': 'Buying is better after this point',
         'kpi.neverBreakEven': 'Renting stays better',
+        'kpi.buyerLeadsFrom': 'Buying takes the lead',
+        'kpi.renterLeadsFrom': 'Renting takes the lead',
+        'kpi.buyerAlwaysLeads': 'Buying leads from the start',
+        'kpi.renterAlwaysLeads': 'Renting leads from the start',
         'kpi.buyerEquity': 'Buyer Equity',
         'kpi.atYear': 'At year {n}',
         'kpi.renterPortfolio': 'Renter Portfolio',
@@ -1153,10 +1162,19 @@ const translations = {
         'chart.renterPortfolio': 'Renter Portfolio',
         'chart.buyerCosts': 'Buyer Costs',
         'chart.renterCosts': 'Renter Costs',
-        'table.buyerEquity': 'Buyer Equity',
+        'table.groupBuyer': 'Buyer',
+        'table.groupRenter': 'Renter',
+        'table.propValue': 'Property Value',
+        'table.mortBalance': 'Mortgage Balance',
+        'table.buyerEquity': 'Equity',
+        'table.annualBuyerCost': 'Annual Costs',
         'table.buyerCosts': 'Buyer Costs',
-        'table.renterPortfolio': 'Renter Portfolio',
+        'table.annualRent': 'Annual Rent',
+        'table.deposit': 'Savings',
+        'table.investGain': 'Inv. Return',
+        'table.renterPortfolio': 'Portfolio',
         'table.renterCosts': 'Renter Costs',
+        'table.advantage': 'Advantage',
         'export.rentBuy': 'Rent vs Buy',
     },
     de: {
@@ -1421,6 +1439,7 @@ const translations = {
         'rvb.monthlyRent': 'Monatliche Miete (\u20AC)',
         'rvb.rentIncrease': 'J\u00E4hrliche Mieterh\u00F6hung (%)',
         'rvb.investReturn': 'Anlagerendite auf Ersparnis (%)',
+        'rvb.capTax': 'Kapitalertragssteuer (%)',
         'rvb.calculate': 'Mieten vs. Kaufen vergleichen',
         'rvb.wealthChart': 'Verm\u00F6gensvergleich',
         'rvb.wealthSub': 'Eigenkapital K\u00E4ufer vs. Portfolio Mieter',
@@ -1430,7 +1449,11 @@ const translations = {
         'kpi.breakEvenYear': 'Break-Even-Jahr',
         'kpi.yearN': 'Jahr {n}',
         'kpi.buyerAdvantage': 'Kaufen lohnt sich ab hier',
-        'kpi.neverBreakEven': 'Mieten bleibt g\u00FCnstiger',
+        'kpi.neverBreakEven': 'Mieten bleibt g\u00fcnstiger',
+        'kpi.buyerLeadsFrom': 'Kaufen f\u00fchrt ab hier',
+        'kpi.renterLeadsFrom': 'Mieten f\u00fchrt ab hier',
+        'kpi.buyerAlwaysLeads': 'Kaufen f\u00fchrt von Anfang an',
+        'kpi.renterAlwaysLeads': 'Mieten f\u00fchrt von Anfang an',
         'kpi.buyerEquity': 'Eigenkapital K\u00E4ufer',
         'kpi.atYear': 'Im Jahr {n}',
         'kpi.renterPortfolio': 'Portfolio Mieter',
@@ -1441,10 +1464,19 @@ const translations = {
         'chart.renterPortfolio': 'Portfolio Mieter',
         'chart.buyerCosts': 'Kosten K\u00E4ufer',
         'chart.renterCosts': 'Kosten Mieter',
-        'table.buyerEquity': 'Eigenkapital K\u00E4ufer',
+        'table.groupBuyer': 'K\u00E4ufer',
+        'table.groupRenter': 'Mieter',
+        'table.propValue': 'Immobilienwert',
+        'table.mortBalance': 'Restschuld',
+        'table.buyerEquity': 'Eigenkapital',
+        'table.annualBuyerCost': 'Jahreskosten',
         'table.buyerCosts': 'Kosten K\u00E4ufer',
-        'table.renterPortfolio': 'Portfolio Mieter',
+        'table.annualRent': 'Jahresmiete',
+        'table.deposit': 'Einlage',
+        'table.investGain': 'Rendite',
+        'table.renterPortfolio': 'Portfolio',
         'table.renterCosts': 'Kosten Mieter',
+        'table.advantage': 'Vorteil',
         'export.rentBuy': 'Mieten vs Kaufen',
     }
 };
@@ -1538,9 +1570,10 @@ const COLORS = {
 
 function formatNumberInput(el) {
     const pos = el.selectionStart;
+    const neg = el.value.startsWith('-');
     const raw = el.value.replace(/[^0-9]/g, '');
-    if (!raw) { el.value = ''; return; }
-    const formatted = Number(raw).toLocaleString('en-US');
+    if (!raw) { el.value = neg ? '-' : ''; return; }
+    const formatted = (neg ? '-' : '') + Number(raw).toLocaleString('en-US');
     el.value = formatted;
 }
 
@@ -1558,6 +1591,23 @@ function toggleTable(id, btn) {
     btn.classList.toggle('open', open);
     btn.querySelector('.arrow').textContent = '\u25BA';
 }
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        const activeTab = document.querySelector('.nav-content.active');
+        if (!activeTab) return;
+        const calcMap = {
+            tabInvestment: calculateInvestment,
+            tabRetirement: calculateRetirement,
+            tabDrawdown: calculateDrawdown,
+            tabMortgage: calculateMortgage,
+            tabLoanComp: calculateLoanComparison,
+            tabSavingsGoal: calculateSavingsGoal,
+            tabRentBuy: calculateRentVsBuy,
+        };
+        if (calcMap[activeTab.id]) calcMap[activeTab.id]();
+    }
+});
 
 let charts = {};
 let exportData = {}; // stores schedule arrays for XLSX export
@@ -2599,6 +2649,7 @@ function calculateRentVsBuy() {
     const rent = parseNum(document.getElementById('rvbRent').value);
     const rentInc = parseFloat(document.getElementById('rvbRentInc').value) / 100;
     const investReturn = parseFloat(document.getElementById('rvbInvestReturn').value) / 100;
+    const capTaxRate = parseFloat(document.getElementById('rvbCapTax').value) / 100;
 
     const downPayment = price * downPct;
     const loanAmount = price - downPayment;
@@ -2635,27 +2686,41 @@ function calculateRentVsBuy() {
         const buyerEquity = propertyValue - mortBalance;
 
         const costDiff = buyerAnnualCost - annualRent;
-        renterPortfolio = renterPortfolio * (1 + investReturn) + costDiff;
+        const investGainGross = renterPortfolio * investReturn;
+        const investTax = investGainGross > 0 ? investGainGross * capTaxRate : 0;
+        const investGain = investGainGross - investTax;
+        renterPortfolio = renterPortfolio + investGain + costDiff;
         if (renterPortfolio < 0) renterPortfolio = 0;
 
         cumBuyerCosts += buyerAnnualCost;
         cumRenterCosts += annualRent;
 
-        if (!breakEvenYear && buyerEquity > renterPortfolio) breakEvenYear = y;
-
-        schedule.push({ year: y, buyerEquity, buyerCosts: cumBuyerCosts, renterPortfolio, renterCosts: cumRenterCosts });
+        const advantage = buyerEquity - renterPortfolio;
+        schedule.push({ year: y, propertyValue, mortBalance, buyerEquity, annualBuyerCost: buyerAnnualCost, buyerCosts: cumBuyerCosts, annualRent, deposit: costDiff, investGain, renterPortfolio, renterCosts: cumRenterCosts, advantage });
     }
 
     const finalBuyerEquity = schedule[schedule.length - 1].buyerEquity;
     const finalRenterPortfolio = schedule[schedule.length - 1].renterPortfolio;
     const netAdvantage = finalBuyerEquity - finalRenterPortfolio;
+    const buyerWins = netAdvantage >= 0;
+
+    // Find break-even: the year when the eventual winner first takes the lead
+    breakEvenYear = null;
+    if (buyerWins) {
+        for (const r of schedule) { if (r.advantage >= 0) { breakEvenYear = r.year; break; } }
+    } else {
+        for (const r of schedule) { if (r.advantage < 0) { breakEvenYear = r.year; break; } }
+    }
 
     // KPIs
+    const breakEvenSubtitle = breakEvenYear
+        ? (buyerWins ? t('kpi.buyerLeadsFrom') : t('kpi.renterLeadsFrom'))
+        : (buyerWins ? t('kpi.buyerAlwaysLeads') : t('kpi.renterAlwaysLeads'));
     document.getElementById('rvbKpis').innerHTML = `
-        <div class="kpi-card ${breakEvenYear ? 'success' : 'highlight'}">
+        <div class="kpi-card ${buyerWins ? 'success' : 'highlight'}">
             <div class="kpi-label">${t('kpi.breakEvenYear')}</div>
-            <div class="kpi-value">${breakEvenYear ? t('kpi.yearN', {n: breakEvenYear}) : '\u2014'}</div>
-            <div class="kpi-subtitle">${breakEvenYear ? t('kpi.buyerAdvantage') : t('kpi.neverBreakEven')}</div>
+            <div class="kpi-value">${breakEvenYear ? t('kpi.yearN', {n: breakEvenYear}) : t('kpi.yearN', {n: 1})}</div>
+            <div class="kpi-subtitle">${breakEvenSubtitle}</div>
         </div>
         <div class="kpi-card info">
             <div class="kpi-label">${t('kpi.buyerEquity')}</div>
@@ -2725,16 +2790,34 @@ function calculateRentVsBuy() {
     });
 
     // Table
-    let html = `<table><thead><tr><th>${t('table.year')}</th><th class="text-right">${t('table.buyerEquity')}</th><th class="text-right">${t('table.buyerCosts')}</th><th class="text-right">${t('table.renterPortfolio')}</th><th class="text-right">${t('table.renterCosts')}</th></tr></thead><tbody>`;
+    let html = `<div style="overflow-x:auto;"><table><thead>
+        <tr>
+            <th rowspan="2">${t('table.year')}</th>
+            <th colspan="4" class="text-center" style="border-bottom:2px solid var(--primary);">${t('table.groupBuyer')}</th>
+            <th colspan="4" class="text-center" style="border-bottom:2px solid var(--info);">${t('table.groupRenter')}</th>
+            <th rowspan="2" class="text-right">${t('table.advantage')}</th>
+        </tr>
+        <tr>
+            <th class="text-right">${t('table.propValue')}</th>
+            <th class="text-right">${t('table.mortBalance')}</th>
+            <th class="text-right">${t('table.buyerEquity')}</th>
+            <th class="text-right">${t('table.annualBuyerCost')}</th>
+            <th class="text-right">${t('table.annualRent')}</th>
+            <th class="text-right">${t('table.deposit')}</th>
+            <th class="text-right">${t('table.investGain')}</th>
+            <th class="text-right">${t('table.renterPortfolio')}</th>
+        </tr>
+        </thead><tbody>`;
     for (const r of schedule) {
-        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.buyerEquity)}</td><td class="text-right">${fmt(r.buyerCosts)}</td><td class="text-right">${fmt(r.renterPortfolio)}</td><td class="text-right">${fmt(r.renterCosts)}</td></tr>`;
+        const advClass = r.advantage >= 0 ? 'color:var(--success)' : 'color:var(--danger)';
+        html += `<tr><td>${r.year}</td><td class="text-right">${fmt(r.propertyValue)}</td><td class="text-right">${fmt(r.mortBalance)}</td><td class="text-right"><strong>${fmt(r.buyerEquity)}</strong></td><td class="text-right">${fmt(r.annualBuyerCost)}</td><td class="text-right">${fmt(r.annualRent)}</td><td class="text-right">${fmt(r.deposit)}</td><td class="text-right">${fmt(r.investGain)}</td><td class="text-right"><strong>${fmt(r.renterPortfolio)}</strong></td><td class="text-right" style="${advClass};font-weight:600;">${fmt(r.advantage)}</td></tr>`;
     }
-    html += '</tbody></table>';
+    html += '</tbody></table></div>';
     document.getElementById('rvbTable').innerHTML = html;
 
     exportData.rentBuy = {
-        headers: [t('table.year'), t('table.buyerEquity'), t('table.buyerCosts'), t('table.renterPortfolio'), t('table.renterCosts')],
-        rows: schedule.map(r => [r.year, Math.round(r.buyerEquity), Math.round(r.buyerCosts), Math.round(r.renterPortfolio), Math.round(r.renterCosts)]),
+        headers: [t('table.year'), t('table.propValue'), t('table.mortBalance'), t('table.buyerEquity'), t('table.annualBuyerCost'), t('table.annualRent'), t('table.deposit'), t('table.investGain'), t('table.renterPortfolio'), t('table.advantage')],
+        rows: schedule.map(r => [r.year, Math.round(r.propertyValue), Math.round(r.mortBalance), Math.round(r.buyerEquity), Math.round(r.annualBuyerCost), Math.round(r.annualRent), Math.round(r.deposit), Math.round(r.investGain), Math.round(r.renterPortfolio), Math.round(r.advantage)]),
     };
     document.getElementById('rvbResults').style.display = 'block';
 }
